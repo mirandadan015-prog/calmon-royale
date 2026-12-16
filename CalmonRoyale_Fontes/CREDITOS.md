@@ -42,3 +42,6 @@ Modelos gerados com [TRELLIS, da Microsoft](https://github.com/microsoft/TRELLIS
 
 ## Etapa 5 • Materiais
 Texturas procedurais originais do Calmon Royale em Etapa5/Superficies.py. Materiais feitos no editor por Materiais.py. As amostras T_Reboco_D e T_Terra_D reutilizam Plaster001 e Ground037 da ambientCG sob CC0. Fotos locais e personagens fornecidos pelo usuário. A foto 07_Praca_Redonda é referência de geometria e paleta. Base cartográfica local © colaboradores do OpenStreetMap, ODbL 1.0, incluindo vias 407247759 e 916029274.
+
+
+Flora.py e Folhas.py geram as árvores, cactos, folhagem, máscara e vento originais do projeto. Nenhum modelo de vegetação foi baixado.

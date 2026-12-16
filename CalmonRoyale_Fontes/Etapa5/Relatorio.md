@@ -14,3 +14,6 @@ Gerei 43 mapas em 2K com campos periódicos de relevo. Fiz mestres para piso, pa
 
 ## Fase 3
 Adicionei chanfros, grades, vitral, frisos, beirais, ripas e mobiliário. As paredes combinam marcas recortadas com tinta dos vértices. As vias receberam sarjetas, meio-fio, calçada, fiação, lixeiras, bancas e placas. Mantive os veículos já estacionados. A serra tem as camadas novas de solo e névoa anterior. Mantive oito variantes em vez de reduzir a seis para não trocar aberturas das 119 casas. O teste validou 18 malhas em 129 instâncias, acessos e fluxo até a vitória. Média 50,97 e mínimo 16,79 FPS. A inscrição CASARÃO DO ARROZ 1928 e quatro placas foram salvas posteriormente pelo teste Placas.
+
+## Fase 4
+Troquei oito malhas em 8.190 instâncias, com coroas de folhas recortadas, frondes, flores e troncos com caixa de colisão. O vento decai pela distância. O capim não colide e usa 36%, 64%, 82% e 100% de densidade, com cortes a 31, 64, 84 e 98 m. O limite de altura evita que seja cobertura de combate. A montagem e duas partidas passaram. Na segunda, o Unreal confirmou o nível Médio e a média foi 52,62 com mínimo de 17,92 FPS. A geometria é procedural local na mesma escala do Blender. O GitHub recusou o primeiro envio dos materiais por objetos LFS ausentes. O reenvio verificou os objetos dos dois commits e sincronizou até 9412876.

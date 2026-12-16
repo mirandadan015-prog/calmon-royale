@@ -90,6 +90,27 @@ void Nivel(ULevel* L,UWorld* W)
     for(AActor* A:L->Actors)
     {
         if(!IsValid(A))continue;
+        if(UCRPontos::Ativo(W)&&A->IsA<ACRBairro>())
+        {
+            int32 Q=1;FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Q);Q=FMath::Clamp(Q,0,3);
+            const int32 Alcance[]={3100,6400,8400,9800};
+            constexpr float Densidade[]={.36f,.64f,.82f,1.f};
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Folhas(A);
+            for(auto* C:Folhas)
+            {
+                FString Tipo=GetNameSafe(C->GetStaticMesh());
+                if(Tipo.EndsWith(TEXT("_Capim")))
+                {
+                    C->SetCastShadow(false);C->SetCullDistances(Alcance[Q]*3/4,Alcance[Q]);
+                    C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    C->bEnableDensityScaling=true;
+                    if(auto* D=IConsoleManager::Get().FindConsoleVariable(TEXT("foliage.DensityScale")))D->Set(Densidade[Q],ECVF_SetByGameOverride);
+                    C->UpdateDensityScaling();
+                    UE_LOG(LogTemp,Display,TEXT("E5 capim nivel=%d alcance=%d densidade=%.2f"),Q,Alcance[Q],Densidade[Q]);
+                }
+                if(Tipo.EndsWith(TEXT("_Moita")))C->SetCullDistances(8100,11100);
+            }
+        }
         if(A->ActorHasTag(TEXT("DetalhesCR")))
         {
             TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
