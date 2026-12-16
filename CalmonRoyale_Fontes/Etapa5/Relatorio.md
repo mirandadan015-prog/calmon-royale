@@ -63,3 +63,44 @@ Mudei o grupo do Casarão com as 21 casas, itens, nome e placa. Retirei a indica
 Refiz o mapa, a previsão de pouso e os limites. A rota passa perto das bordas, o raio inicial cobre os cantos e os raios seguintes diminuem até zero. Mantive os tempos das seis zonas. Aproximei as cores da serra, suavizei as normais, incluí folhas ao fundo e afastei postes e pilares dos detalhes centrais. O editor registrou 4.810 blocos de navegação, sete pontos válidos, 121 grupos e 169 posições de coleta.
 
 As duas partidas passaram. Os sete pousos de teste da primeira ficaram a até 34 cm do alvo. Corrigi a sobreposição da legenda de pouso com o nome da Praça Lauro e conferi o resultado em E5_Posicoes_Mapa. Depois de ajustar o filtro da iluminação indireta e a sincronização, o Médio deu 48,74 FPS de média e 26,70 de mínimo. O motor informou um teto de 60 FPS durante a sessão.
+
+## Fase 8 • Teste final
+
+### Desempenho em 1080p
+
+| Nível | Média antes | Mínimo antes | Memória antes (GB) | Média final | Mínimo final | Memória final (GB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Baixo | 52,52 | 20,88 | 2,14 | 105,20 | 69,41 | 2,31 |
+| Médio | 51,89 | 14,83 | 2,70 | 89,30 | 56,55 | 2,90 |
+| Alto | 50,78 | 10,52 | 2,80 | 73,78 | 50,47 | 2,97 |
+| Épico | 53,57 | 16,68 | 2,93 | 60,45 | 48,40 | 3,24 |
+
+As taxas estão em quadros por segundo. O “antes” corresponde ao fim da Fase 6 com seis locais. O “final” corresponde ao mapa de sete locais, com o horizonte revisado, no mesmo computador. Os pontos de vista foram definidos em relação à Praça Lauro de Freitas. As taxas vêm de uma amostra contínua de cerca de dez segundos após o pouso, com 30 participantes vivos, um personagem controlado pelo teste e 29 bots. O mínimo é o inverso do intervalo mais longo entre dois quadros consecutivos. O jogo foi aberto diretamente com saída 1920 × 1080, sem som, sem janela visível e com escala interna de 52%, 60%, 72% ou 83%. A memória é o pico de toda a placa na sessão de teste curto, em GB decimais, incluindo o uso de outros programas. Os valores exatos em MiB aparecem em [Desempenho.csv](Desempenho.csv).
+
+No Médio, 895 quadros em 10,02 s, média de 89,30 e mínimo de 56,55. A placa atingiu 2.541 MiB durante a janela e 2.766 MiB no teste curto. As três metas foram atingidas nessa medição. Os números não representam um mínimo garantido durante uma partida inteira. Antes da revisão final da serra, o Médio já havia chegado a 87,62 de média, mas com um quadro a 29,36. A amostra final foi feita depois de retirar as folhas quadradas das encostas distantes e suavizar o fundo.
+
+O maior ganho coincidiu com a mudança do limite de quadros. O motor aplicava o limite de bateria de 60 mesmo com a tomada conectada. Confirmei a alimentação pelo Windows e ajustei o atalho do jogo para solicitar até 120 depois do carregamento somente com energia externa. Não alterei o plano de energia, o limite de bateria do sistema nem o mapa antigo. Esse ajuste e a mudança de área influenciam a comparação. A melhoria inclui mais que a otimização gráfica.
+
+### Verificações
+
+As quatro partidas de teste percorreram saguão, voo, mapa, destino, salto, abertura automática, pouso, minimapa, coleta, kit, dano da zona, eliminação e vitória. Nessas partidas curtas houve imunidade temporária para manter os 30 vivos na medição e um fim controlado. A rota e o ponto de captura da praça foram padronizados. A partida longa usa sorteio normal, sem imunidade, tempo acelerado ou eliminações impostas.
+
+A primeira abertura do teste longo não iniciou o acompanhamento por causa de uma condição do módulo. Encerrei somente o processo de teste sem janela, corrigi a condição e repeti. A primeira rodada acompanhada no Médio durou 8 min 31 s do início do voo até a vitória. Passou por seis zonas, com 30, 14, 10, 10, 7 e 6 vivos no início de cada etapa. O jogador automático ficou em 13º. Após a revisão final do fundo, repeti a rodada sem aceleração. Ela durou 8 min 28 s entre avião e resultado, com 30, 13, 10, 7, 6 e 4 vivos nas seis etapas e um sobrevivente no final. A placa atingiu 2.635 MiB, cerca de 2,76 GB, no acompanhamento da sessão longa.
+
+Nas duas verificações em rede local, o cliente recebeu Homem de terno e o servidor recebeu Vaqueiro do Sertão (IA). O teste validou modelos ativos nas duas instâncias locais. Não testei sessão pública nem partida com trinta pessoas conectadas. No Guarda-Roupa confirmei 14 nomes únicos, as seis prévias de frente, costas e corrida, a seleção dos clássicos e o salvamento. O teste adicional abriu o menu de gestos, confirmou a comemoração e o forró e verificou o retorno à pose normal. Os testes acionaram as funções dos menus diretamente. Não houve validação manual de cada tecla.
+
+Comparei 1.147 arquivos de L_MiguelCalmon com o backup, inclusive os atores externos. Todos coincidiram. O mapa inicial do editor e do jogo continua L_Calmon_Pontos.
+
+### Referência e resultado
+
+O painel reúne o conceito acima e capturas reais abaixo. Usei enquadramentos próximos do mapa, Igreja e Casarão, com cortes de margem para encaixar os quadros. A praça é do Épico e a prévia do personagem vem do Alto. Os arquivos individuais continuam inteiros. A iluminação dourada, sombras compridas, vitral, telhas, canteiros, quiosques, piso de pedra, placa de 1928, mapa pintado, azul escuro e detalhes dourados foram trazidos para o jogo. Na primeira revisão a exposição do provador clareava demais os rostos. Reduzi o brilho e conferi novamente as doze vistas. Mantive as posições confirmadas, o mosaico novo e um nome diferente para cada Vaqueiro.
+
+A arte ainda tem copas mais naturais, mais volume de nuvens e flores, luz mais suave, pele, barba, tênis e tecidos mais definidos. Algumas superfícies e formas continuam simplificadas, principalmente à distância. Mantive os modelos, esqueletos e as referências de identidade existentes. As imagens dos rostos não continham detalhe suficiente para reproduzir o acabamento da referência. As três skins pendentes e os prédios por IA aguardam cota. O carregamento completo por regiões ficou pendente após a falha gráfica na camada combinada.
+
+### Entrega e publicação
+
+Veja a [galeria](../Galeria.html), a [comparação dos sete lugares](../Comparacao_Locais.html), o [guia de arte](GuiaDeArte.md) e os [créditos](../CREDITOS.md). Para abrir no PC de desenvolvimento, use Jogar-Calmon-Pontos.cmd. Sem argumento ele inicia no Médio. Os argumentos 0, 1, 2 e 3 selecionam Baixo, Médio, Alto e Épico.
+
+Mantive o projeto fora do repositório e publiquei só na cópia privada. O histórico começa em d159f0b para as Etapas 3 e 4. As fases 0 a 7 ficaram em a8fee4f, 4753096, f476709, 9412876, d7b701b, bc6df98, d1d261c e 85d2452. Praça Redonda está em 50813ce e posições em 69ac17e. A Fase 8 reúne a verificação, as últimas correções, o relatório e a galeria. [Histórico e último envio](https://github.com/mirandadan015-prog/calmon-royale/commits/main/).
+
+A cópia do GitHub usa JPG com qualidade 85. Mantive no computador as fotos, a referência original, a comparação que inclui essa referência, as fontes pesadas, as tentativas intermediárias de capturas da Fase 8, o rastreamento bruto e a conversão experimental. A galeria publicada aponta para o painel com o jogo. Nenhum novo login, compra ou aceite de termos foi feito.

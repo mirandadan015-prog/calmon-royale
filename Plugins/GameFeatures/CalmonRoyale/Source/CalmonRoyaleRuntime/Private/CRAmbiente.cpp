@@ -22,8 +22,23 @@
 #include "AIController.h"
 #include "BrainComponent.h"
 #include "GameFramework/PlayerController.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#ifdef LoadImage
+#undef LoadImage
+#endif
+#endif
 namespace CRAmb
 {
+static bool AlimentacaoExterna()
+{
+#if PLATFORM_WINDOWS
+    SYSTEM_POWER_STATUS Status{};
+    return ::GetSystemPowerStatus(&Status)!=0 && Status.ACLineStatus==1;
+#else
+    return !FPlatformMisc::IsRunningOnBattery();
+#endif
+}
 template<class T> static T* Obter(UWorld* W)
 {
     for(TActorIterator<AActor> I(W);I;++I)
@@ -49,6 +64,7 @@ struct FEstado
     TWeakObjectPtr<UDirectionalLightComponent> Dia;
     double Amanhecer=-1,ProxLuz=0;
     int Preset=1;
+    bool LimiteLido=false;
 };
 static TMap<TWeakObjectPtr<UWorld>,FEstado> Mundos;
 void Iniciar(UWorld* W)
@@ -191,6 +207,18 @@ void Atualizar(UWorld* W)
     }
     FVector Local=P->GetActorLocation();
     const bool Novo=UCRPontos::Ativo(W);
+    // Somente o lançador e os ensaios em jogo direto solicitam esta opção.
+    if(Novo && !E->LimiteLido && W->WorldType==EWorldType::Game && W->GetTimeSeconds()>8 && GEngine)
+    {
+        E->LimiteLido=true;
+        int32 Limite=0;
+        if(FParse::Value(FCommandLine::Get(),TEXT("CRQuadros="),Limite)&&Limite>0&&AlimentacaoExterna())
+        {
+            const float Anterior=GEngine->GetMaxFPS();
+            GEngine->SetMaxFPS(float(FMath::Clamp(Limite,30,144)));
+            UE_LOG(LogTemp,Display,TEXT("E5 limite do jogo %.2f para %.2f"),Anterior,GEngine->GetMaxFPS());
+        }
+    }
     if(++E->Passos%(Novo?3:8)==0)
     {
         for(TActorIterator<ACharacter> I(W);I;++I)

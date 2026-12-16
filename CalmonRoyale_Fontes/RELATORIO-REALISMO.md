@@ -243,3 +243,7 @@ Para cada GLB novo, faça a prévia antes de importar. O exemplo usa o Casarão.
 ```
 
 O gerador atual usa seed 0. Para uma nova tentativa, guarde o GLB da tentativa anterior em pasta própria e ajuste seed numa cópia do gerador, na ordem 1, 2 e 3. O comando produz o modelo, sem substituir automaticamente o prédio do jogo. Compare a altura, corrija aberturas, refaça a projeção da frente, preserve o interior, teste os acessos com caixas de colisão e troque somente a casca exterior depois de duplicar o ativo e criar o backup. Não use colisão por polígono.
+
+## Etapa 5 • Cidade e personagens ao entardecer
+
+L_Calmon_Pontos passa a ter 2 × 2 km e sete locais, com Praça Redonda e Casarão do Arroz na posição confirmada. O mapa antigo foi verificado contra o backup. Há quatro níveis de qualidade e um novo provador. No teste controlado de 1080p com 30 participantes, o Médio marcou 89,30 FPS de média, 56,55 de mínimo e 2,90 GB de pico de memória da placa durante a sessão curta. A comparação anterior e os limites do teste ficam no [relatório da Etapa 5](Etapa5/Relatorio.md). A [galeria](Galeria.html) inclui o painel de referência e a [comparação por local](Comparacao_Locais.html) reúne os sete pares de imagens na instalação local. A conversão completa para carregamento por regiões segue pendente. Consulte o [histórico da publicação](https://github.com/mirandadan015-prog/calmon-royale/commits/main/).

@@ -375,6 +375,31 @@ struct FEnsaio
         }
         const double Desde=Agora-Anterior;
         const bool Pontos=Parte==TEXT("E4_05")||Parte==TEXT("E4_Final")||Jogo;
+        if(Parte==TEXT("E4_Gestos"))
+        {
+            if(F->Fase!=ECRFase::Saguao||F->Lista.Num()!=30||(F->Restante()>11.&&Passo==0))return true;
+            auto* T=P->FindComponentByClass<UCRTrajes>();
+            if(!T||!T->Modelo||!T->Modelo->Ativo)return true;
+            if(!Passo){F->Limite+=22;T->Menu(2);Anterior=Agora;++Passo;return true;}
+            if(Desde<.82)return true;
+            if(Passo==1)
+            {
+                if(T->MenuAtual!=2)return Fim(false,TEXT("Menu de gestos"));
+                Foto(TEXT("Menu"));++Passo;return true;
+            }
+            if(Passo==2||Passo==4)
+            {
+                if(Passo==2)T->Fechar();
+                T->PedirGesto(Passo/2);++Passo;Anterior=Agora;return true;
+            }
+            if(Passo==3||Passo==5)
+            {
+                if(T->Modelo->Acao!=Passo/2)return Fim(false,TEXT("Gesto não iniciado"));
+                Foto(Passo==3?TEXT("Festa"):TEXT("Forro"));++Passo;return true;
+            }
+            if(Desde<3.3)return true;
+            return Fim(T->Modelo->Acao==0&&T->MenuAtual==0,TEXT("Gestos e retorno"));
+        }
         if(Parte==TEXT("E4_Vistas"))
         {
             if(F->Lista.Num()!=30||F->Fase!=ECRFase::Saguao||!F->Painel)return true;

@@ -10,7 +10,7 @@ set "NIVEL=1"
 if "%~1"=="0" set "NIVEL=0"
 if "%~1"=="2" set "NIVEL=2"
 if "%~1"=="3" set "NIVEL=3"
-start "" "%EDITOR%" "%PROJETO%" -game -CRNivel=%NIVEL% -NoScreenMessages -ini:Engine:[/Script/Engine.Engine]:bEnableOnScreenDebugMessages=False -ExecCmds="DisableAllScreenMessages" -NoP4 -NoLiveCoding -NoSplash -windowed -ResX=1920 -ResY=1080
+start "" "%EDITOR%" "%PROJETO%" -game -CRQuadros=120 -CRNivel=%NIVEL% -NoScreenMessages -ini:Engine:[/Script/Engine.Engine]:bEnableOnScreenDebugMessages=False -ExecCmds="DisableAllScreenMessages" -NoP4 -NoLiveCoding -NoSplash -windowed -ResX=1920 -ResY=1080
 exit /b 0
 :ausente
 echo Verifique a pasta do Unreal 5.9 e os arquivos de Calmon Royale.

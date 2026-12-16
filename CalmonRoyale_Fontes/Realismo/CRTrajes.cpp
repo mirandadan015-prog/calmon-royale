@@ -416,8 +416,13 @@ void UCRTrajes::Menu(int Modo)
             auto* Parede=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Metal_202B34.MI_CR_Metal_202B34"));
             auto* BaseCor=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Reboco_E5A43C.MI_CR_Reboco_E5A43C"));
             auto* Disco=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+            auto& PP=Camera->GetCameraComponent()->PostProcessSettings;
+            PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=-3.02f;
+            PP.bOverride_AutoExposureSpeedUp=true;PP.AutoExposureSpeedUp=26.f;
+            PP.bOverride_AutoExposureSpeedDown=true;PP.AutoExposureSpeedDown=26.f;
+            PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.07f;
             auto* LuzBorda=NewObject<UPointLightComponent>(Camera);LuzBorda->SetupAttachment(Camera->GetRootComponent());
-            LuzBorda->SetRelativeLocation(FVector(506,105,54));LuzBorda->SetIntensity(3750);
+            LuzBorda->SetRelativeLocation(FVector(501,132,66));LuzBorda->SetIntensity(2200);
             LuzBorda->SetLightColor(FLinearColor(1.f,.66f,.34f));LuzBorda->SetAttenuationRadius(245);
             LuzBorda->SetCastShadows(false);LuzBorda->RegisterComponent();
             for(int I=0;I<4;I++)
