@@ -1,4 +1,6 @@
 #include "CRLoot.h"
+class UCRTerritorio;
+namespace CRCidade { UCRTerritorio* Territorio(UWorld*); }
 #include "CRZona.h"
 #include "CRConfigPartida.h"
 #include "CRFluxoPartidaComponent.h"
@@ -68,7 +70,7 @@ void ACRGeradorLoot::BeginPlay()
 {
     Super::BeginPlay();
     Livres.SetNum(11);
-    Territorio=LoadObject<UCRTerritorio>(nullptr,TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio"));
+    Territorio=CRCidade::Territorio(GetWorld());
     Config=LoadObject<UCRConfigPartida>(nullptr,TEXT("/CalmonRoyale/Experiences/DA_CRPartida.DA_CRPartida"));
     if (GetNetMode()==NM_DedicatedServer || !Territorio || !Territorio->Aura) return;
     const FLinearColor Cores[]={{1,1,1,1},{.04f,1,.21f,1},{.06f,.33f,1,1},{.75f,.04f,1,1}};

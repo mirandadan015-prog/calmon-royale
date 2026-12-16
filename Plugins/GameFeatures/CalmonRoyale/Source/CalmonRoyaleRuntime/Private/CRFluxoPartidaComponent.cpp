@@ -1,5 +1,6 @@
 #include "CRFluxoPartidaComponent.h"
 #include "CRConfigPartida.h"
+#include "CRTrajes.h"
 #include "CRPainel.h"
 #include "CRDanoVisual.h"
 #include "Engine/AssetManager.h"
@@ -29,6 +30,7 @@
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/Level.h"
 #include "Scalability.h"
+namespace CRAmb {void Iniciar(UWorld*);void Nivel(ULevel*,UWorld*);void Atualizar(UWorld*);void Fim(UWorld*);}
 namespace CRQualidade
 {
 static void Aplicar(UWorld* Mundo)
@@ -55,6 +57,10 @@ static void Aplicar(UWorld* Mundo)
     Valor(TEXT("r.SSR.Quality"),Alto?2:0);
     Valor(TEXT("r.VolumetricFog"),Alto?1:0);
     Valor(TEXT("r.TSR.History.ScreenPercentage"),100);
+    Valor(TEXT("r.DistanceFieldAO"),1);
+    Valor(TEXT("r.VolumetricCloud"),1);
+    Valor(TEXT("r.VolumetricCloud.ViewRaySampleCountMax"),Alto?72:24);
+    Valor(TEXT("r.VolumetricCloud.Shadow.ViewRaySampleMaxCount"),Alto?8:3);
     Valor(TEXT("r.AntiAliasingMethod"),4);
     Valor(TEXT("r.Streaming.MaxTempMemoryAllowed"),48);
     UE_LOG(LogTemp,Display,TEXT("CR_GRAFICOS nivel=%d pool=%d"),Scalability::GetQualityLevels().TextureQuality,IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"))->GetInt());
@@ -62,6 +68,7 @@ static void Aplicar(UWorld* Mundo)
 static void Detalhes(ULevel* Nivel, UWorld* Mundo)
 {
     if(!Nivel||!Mundo||!Mundo->IsGameWorld())return;
+    CRAmb::Nivel(Nivel,Mundo);
     for(AActor* A:Nivel->Actors)
     {
         if(!IsValid(A)||!A->ActorHasTag(TEXT("CC_E50"))||!A->ActorHasTag(TEXT("CalmonCidade")))continue;
@@ -132,6 +139,7 @@ void UCRFluxoPartidaComponent::BeginPlay()
 {
     Super::BeginPlay();
     CRQualidade::Aplicar(GetWorld());
+    CRAmb::Iniciar(GetWorld());
     for(auto* Nivel:GetWorld()->GetLevels())CRQualidade::Detalhes(Nivel,GetWorld());
     FWorldDelegates::LevelAddedToWorld.AddWeakLambda(this,[this](ULevel* L,UWorld* W){if(W==GetWorld())CRQualidade::Detalhes(L,W);});
     Config=LoadObject<UCRConfigPartida>(nullptr,TEXT("/CalmonRoyale/Experiences/DA_CRPartida.DA_CRPartida"));
@@ -150,6 +158,7 @@ void UCRFluxoPartidaComponent::EndPlay(const EEndPlayReason::Type Motivo)
 {
     GetWorld()->GetTimerManager().ClearTimer(Relogio);
     if (bAdaptador) {UCRDanoVisual::Desconectar(); bAdaptador=false;}
+    CRAmb::Fim(GetWorld());
     FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
     PreCarga.Reset();
     if (Painel) Painel->RemoveFromParent();
@@ -234,6 +243,10 @@ bool UCRFluxoPartidaComponent::Inscrever(AController* Controle)
     auto* B=Controle->FindComponentByClass<UCRBolsaComponent>();
     if (!B) { B=NewObject<UCRBolsaComponent>(Controle); B->RegisterComponent(); }
     B->Preparar();
+    if(!Ator->FindComponentByClass<UCRTrajes>())
+    {
+        auto* Trajes=NewObject<UCRTrajes>(Ator);Trajes->RegisterComponent();
+    }
     Lista.AddDefaulted_GetRef().Estado=PS;
     ++Vivos;
     Ator->ForceNetUpdate();
@@ -346,6 +359,7 @@ void UCRFluxoPartidaComponent::AtualizarPainel()
 
 void UCRFluxoPartidaComponent::Atualizar()
 {
+    CRAmb::Atualizar(GetWorld());
     if (GetNetMode()!=NM_DedicatedServer) AtualizarPainel();
     if (!GetOwner()->HasAuthority()) return;
     if (!bPronto)

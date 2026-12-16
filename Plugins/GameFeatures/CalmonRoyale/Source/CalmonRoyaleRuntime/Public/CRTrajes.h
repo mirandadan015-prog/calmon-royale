@@ -1,0 +1,96 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "GameFramework/SaveGame.h"
+#include "GameFramework/Actor.h"
+#include "Components/ActorComponent.h"
+#include "CRTrajes.generated.h"
+
+class USkeletalMeshComponent;
+class USkeletalMesh;
+class UPoseableMeshComponent;
+class UMaterialInterface;
+class ACameraActor;
+class SWidget;
+
+UENUM(BlueprintType)
+enum class ECRRaridadeTraje : uint8 { Comum, Incomum, Raro, Epico, Lendario };
+
+UCLASS(BlueprintType)
+class CALMONROYALERUNTIME_API UCRSkinDefinition : public UDataAsset
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") FText Nome;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") ECRRaridadeTraje Raridade;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TObjectPtr<USkeletalMesh> Corpo;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TObjectPtr<USkeletalMesh> Conjunto;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TMap<FName,FString> Pecas;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TArray<TObjectPtr<UMaterialInterface>> Materiais;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TArray<FLinearColor> Cores;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Rosto") TSoftObjectPtr<USkeletalMesh> CabecaMetaHuman;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Rosto",meta=(ClampMin=3)) int32 LODCabeca=3;
+};
+
+UCLASS()
+class UCRGuardaRoupaSave : public USaveGame
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(SaveGame) uint8 Traje=0;
+};
+
+UCLASS()
+class CALMONROYALERUNTIME_API ACRModelo : public AActor
+{
+    GENERATED_BODY()
+public:
+    ACRModelo();
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Corpo;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Roupa;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Rosto;
+    UPROPERTY() TObjectPtr<UPoseableMeshComponent> Pose;
+    UPROPERTY() TObjectPtr<UCRSkinDefinition> Ativo;
+    UPROPERTY() TObjectPtr<USkeletalMeshComponent> Guia;
+    void Vestir(UCRSkinDefinition* S,USkeletalMeshComponent* Base);
+    void Gesto(int Id);
+    void Encerrar();
+    virtual void Tick(float Dt) override;
+    int Acao=0;
+    float Tempo=0;
+};
+
+UCLASS()
+class CALMONROYALERUNTIME_API UCRTrajes : public UActorComponent
+{
+    GENERATED_BODY()
+public:
+    UCRTrajes();
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Motivo) override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual void TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFunction* Tick) override;
+    UPROPERTY(ReplicatedUsing=Aplicar) uint8 Escolha=0;
+    UFUNCTION() void Aplicar();
+    UFUNCTION(Server,Reliable) void Selecionar(uint8 Id);
+    UFUNCTION(Server,Reliable) void PedirGesto(uint8 Id);
+    UFUNCTION(NetMulticast,Unreliable) void MostrarGesto(uint8 Id);
+    UPROPERTY() TObjectPtr<ACRModelo> Modelo;
+    UPROPERTY() TObjectPtr<ACRModelo> Previa;
+    UPROPERTY() TObjectPtr<ACameraActor> Camera;
+    UPROPERTY() TArray<TObjectPtr<UCRSkinDefinition>> Catalogo;
+    UPROPERTY() TWeakObjectPtr<AActor> Voltar;
+    TSharedPtr<SWidget> Janela;
+    void Menu(int Modo);
+    void Fechar();
+    void Ver(int Id);
+    bool Equipar();
+    void Instalar();
+    int MenuAtual=0;
+    int Destaque=0;
+    bool Instalado=false;
+    bool Carregou=false;
+    bool Cursor=false;
+    float Proximo=0.f;
+    float Ultimo=-10.f;
+};

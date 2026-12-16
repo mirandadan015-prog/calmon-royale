@@ -51,6 +51,8 @@ void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
     if (F.Loot && F.Fase!=ECRFase::Fim)
         if (auto* Bolsa=GetOwningPlayer()->FindComponentByClass<UCRBolsaComponent>())
             Linha+=FString::Printf(TEXT("\n[E] Pegar ou abrir   [H] Kit ×%d%s"),Bolsa->Kits,Bolsa->bColete?TEXT("   •   Colete de Couro"):TEXT(""));
+    if(F.Fase==ECRFase::Saguao)Linha+=TEXT("\n[G] Guarda-Roupa    [J] Gestos");
+    else if(F.Fase==ECRFase::Combate)Linha+=TEXT("\n[J] Gestos");
     const int32 Lugar=F.Posicao(GetOwningPlayer()->PlayerState);
     FString Texto;
     if (Lugar>0)

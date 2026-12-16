@@ -111,3 +111,67 @@ O backup anterior à implementação fica em `E:\CalmonRoyale_Backups\20261215-1
 - Os registros anteriores do editor já mostravam avisos de HLOD e de mobilidade nas vias da cidade e 14 mensagens genéricas `LogAutomationTest: Error: Condition failed` na inicialização. A compilação do Lyra original também mostrou um aviso de dependência do Fab. Os avisos da cidade foram mantidos para preservar os atores existentes.
 - O PIE pode usar bastante memória virtual. O C: tinha 24,53 GiB livres no diagnóstico e chegou a aproximadamente 8 GiB durante as sessões. Após o encerramento das sessões, havia 25,84 GiB livres no C:. A paginação e o carregamento de células podem reduzir o desempenho geral.
 - A zona não inclui minimapa. A orientação usa a seta, o tempo e a distância até o próximo círculo. O visual do avião, do paraquedas, dos itens novos e das caixas usa malhas simples.
+
+## Etapa 2 • Parte A
+
+O perfil padrão do Calmon usa escalabilidade Média, TSR, sombras em cascata, duas cascatas e limite de 576 MiB para o streaming de texturas. A opção -CRAlto ativa o perfil mais pesado durante a partida. O tamanho do pool é uma parcela do uso de memória e não corresponde à VRAM total. A resolução da janela de medição é 1920 × 1080. A porcentagem de resolução do jogo é registrada no log. O editor pode redimensionar a área da interface ao tirar as capturas.
+
+O teste percorre o mapa configurado em World Settings. Ele cria um jogador e 29 bots. A rota, o ponto de observação no centro e os deslocamentos até os itens são controlados somente no teste. A abertura automática usa a lógica da partida. O teste encurta o fechamento da zona, aplica um efeito de dano do jogador a um bot e encerra os demais bots para conferir o resultado. Essa etapa não mede a habilidade de combate dos bots nem simula uma rodada competitiva completa.
+
+O protótipo do Avião da Feira e o velame vêm de CalmonRoyale_Fontes\Blender\voo.py. O arquivo Feira.blend contém as malhas em metros e Feira.json guarda o intercâmbio em centímetros. O código de importação cria três níveis de detalhe em malhas estáticas separadas. As hélices giram separadamente e o som é um efeito de motor por ruído filtrado e pulsos de escape. As medições com -NoSound não validam a saída de áudio.
+
+### Repetir no PowerShell
+
+Com o projeto fechado, a partir de E:\UnrealProjetos\CalmonRoyale_Fontes\Realismo, execute Compilar.ps1, depois Testar2.ps1 A. As imagens vão para a pasta Prints e os logs ficam ao lado dos scripts. Medir.py cria o CSV com as medições do RHI e da NVIDIA. Auditar.py confere a presença das tags dos atores originais. Os testes usam o editor em segundo plano.
+
+O script HLOD.ps1 A salva uma cópia do mapa e dos pacotes externos, depois chama o comando abaixo. SetupHLODs identifica as células e os atores de representação à distância. BuildHLODs constrói as representações. Repita após mudar a geometria ou as camadas e com o projeto fechado.
+
+    & "C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "E:\UnrealProjetos\LyraStarterGame.uproject" /CalmonRoyale/Maps/L_MiguelCalmon -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -SetupHLODs -BuildHLODs -AllowCommandletRendering -NoP4 -Unattended
+
+[Documentação do World Partition e HLOD da Epic](https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine)
+
+A medição de 10 s com 1 jogador e 29 bots começou com 30 participantes por partida. No fim da amostra de referência havia 29 vivos, com 30,97 FPS e 2.867 MiB no RHI. Após os ajustes havia 26 vivos, com 27,44 FPS e 2.182,4 MiB no RHI. O valor de 40 FPS não foi atingido. O ensaio registra um intervalo de jogo e pode variar com a distribuição dos bots e o carregamento das células. A amostra preliminar de 1920 × 1048 não entra nessa comparação.
+
+Abertura automática observada a 119,15 m, pouso com 100 de vida, 30 pousos, duas coletas, dano fora da zona, eliminação e tela de vitória confirmados em PIE. O construtor processou 210 HLODs com 706 avisos e zero erros. Os avisos de camada inválida caíram de 558 ocorrências para zero. Há avisos de localização e de anexação de componentes em vias, além dos avisos anteriores de cor de equipe no HUD de eliminações do Lyra. Os 292 arquivos originais de atores com tags da cidade foram conferidos por SHA-256 sem divergências. A cópia do mapa que o usuário deixou marcada para salvamento está em E:\CalmonRoyale_Backups\Realismo_20261215_A\L_MiguelCalmon_usuario.umap.
+
+## Etapa 2 • Parte B
+
+As moradias ficam nas Data Layers Cidade_V1 e Cidade_V2 em /CalmonRoyale/Cidade/V2. A primeira contém os 101 pacotes residenciais procedurais. A segunda contém 57 setores de moradias gerados dos polígonos. No editor, ajuste a visibilidade das camadas no painel Data Layers. Para mudar o que aparece no jogo, ajuste também o estado inicial de execução, com Activated na escolhida e Unloaded na outra. Salve os dados de camada e recarregue o mapa. O catálogo da partida escolhe os pisos correspondentes à camada V2 quando ativa. A troca não desfaz o material de solo. A versão anterior do Landscape usava /CalmonRoyale/Cidade/Chao/M_Sertao_56874ac311883c78. O backup completo anterior à parte B fica em E:\CalmonRoyale_Backups\Realismo_20261215_B.
+
+As formas foram projetadas em metros locais com X para leste e Y para sul. Os candidatos eram 5.675 do Google com confiança mínima de 0,70, 3.539 da Microsoft e 13 do OpenStreetMap. O processo rejeitou sobreposições acima de 50% da área da menor forma, em ordem de prioridade OSM, Google e Microsoft. O arquivo Realismo/V2/predios.geojson preserva 7.355 registros distintos. O loteamento usa retângulos orientados inscritos nos polígonos. Não reproduz todos os recortes de construções irregulares. As regras excluíram 767 formas irregulares, 411 por tamanho, 125 estreitas, 71 sobre vias, 25 próximas a marcos ou água e 24 de borda.
+
+Foram montadas 5.932 casas. Há 1.244 entradas, 481 comércios e 307 sobrados. O piso usa a maior amostra de terreno entre as quinas e o centro, com fundação até abaixo da amostra mais baixa. O cadastro da V1 foi preservado. As alturas dos prédios e os tipos de fachada são estimados. Os marcos anteriores continuam no mapa. A comparação com o OSM está em CalmonRoyale_Fontes/referencias.md. Faltam confirmação de campo da torre e conferência visual dos degraus e de cada marco.
+
+O recorte WorldCover gerou as máscaras árvore, arbusto, campo, cultivo, construído, solo e água. A máscara rural e duas escalas de ruído alimentam o material do Landscape. As vias continuam como geometria própria. A cobertura do solo também originou 2.119 amostras com elevação e densidade para a vegetação. O plugin Water recebeu um lago e sete eixos de córrego maiores que 50 m. A opção de afetar o Landscape foi verificada nos oito atores. A extensão efetiva da escavação e a continuidade das margens precisam de inspeção. Duas áreas do OSM sem confirmação no WorldCover ficaram fora do jogo para evitar inundar a cidade.
+
+O construtor de HLODs processou 325 atores com zero erros e 706 avisos. O teste inicial da V2 registrou 27,69 FPS e pico de 2.176,8 MiB no RHI. A amostra A de referência ficou em 27,44 FPS e 2.182,4 MiB. Os scripts de geração e auditoria ficam em CalmonRoyale_Fontes/Realismo. Confira CREDITOS.md antes de distribuir o jogo ou os dados.
+
+Após a integração do material e do ativo PCG_Caatinga, o ensaio em 1920 × 1080 confirmou o pouso e registrou 29,57 FPS e 2.208,1 MiB no RHI, com 24 vivos ao fim da amostra. O cálculo dos pontos parte das classes do WorldCover e exclui as edificações, os marcos, a água e a malha viária. O ativo é uma nuvem de pontos PCG gerada em editor, sem regeneração por quadro.
+
+## Etapa 2 • Parte C
+
+O padrão Médio usa TSR a 60%, céu atmosférico, volume de nuvens com amostragem reduzida, luz solar de 15h30, neblina, pós-processamento quente, sombras em cascata, SkyLight e o controle de oclusão por campos de distância ligado. O modo opcional -CRAlto solicita Lumen por software, mais amostras e 83% de resolução. Lumen no Médio e sombras virtuais ficaram desligados para poupar a GTX 1650. -CRHora=16.5 altera o sol para 16h30 e aceita hora decimal entre 6,2 e 17,8. O relógio é artístico.
+
+Blender/sertao.py gera 26 modelos e o arquivo Sertao.blend. As fachadas preservam a estrutura de paredes, vãos, lajes, pisos e telhados da parte B. O kit acrescenta grades, toldos, platibandas, caixas e portas. Os novos modelos foram importados com Nanite e 3 LODs. O volume estrutural usa instâncias dos módulos simples, inclusive em casas que não têm interior. O sistema distribui os adornos conforme o tipo de imóvel. Não houve substituição individual de todas as paredes por modelos do Blender. O inventário de rua inclui os veículos genéricos, placas, entulho, postes, fiação, lombadas e mobiliário urbano. As portas de 1.244 entradas giram por proximidade local, sem bloquear a navegação ou replicar a posição.
+
+A montagem usou 107.954 instâncias com dados de cor e 12.276 novos objetos, dos quais 1.814 são plantas distribuídas a partir dos pontos PCG. As seis espécies foram modeladas de forma estilizada, com movimento leve no material. O reboco usa variação por instância, faixa de desgaste e um tom mais escuro nas cotas baixas. As vias recebem os novos materiais em tempo de execução. Usos.py habilita os usos dos materiais para instâncias, vias e Nanite. O construtor de HLODs processou 347 atores com 0 erros e 706 avisos.
+
+O ensaio anterior registrou 29,57 FPS e 2.208,1 MiB. A primeira medição C registrou 21,23 FPS e 2.351,9 MiB no RHI com 24 vivos. O perfil padrão reduz a frequência de atualização de movimento e animação de bots distantes no jogo local. Os testes de carga C e D em CRRealismo.cpp aplicam imunidade somente na automação de editor para manter 30 vivos durante toda a medição. O teste A continua com dano.
+
+O segundo teste C passou com 30 vivos, 30,77 FPS, 2.240,2 MiB no RHI e pool de 576 MiB. A meta de 40 FPS ainda não foi atingida. O teste mediu 88° na abertura da porta e encontrou 708 superfícies de rua no conjunto carregado. Consulte C_05_Centro.png e C_07_Entrada.png.
+
+## Etapa 2 • Parte D
+
+G abre o Guarda-Roupa no saguão. Escolha um conjunto na lista ou com as setas. Use Equipar ou Enter para confirmar. A seleção é salva localmente em CR_GuardaRoupa. J mostra o menu de emotes no saguão e em combate. Com o personagem parado, escolha 1 para comemorar ou 2 para o forró. Os emotes duram 3,2 segundos e não têm música. O movimento normal continua usando as animações do Lyra.
+
+Blender/trajes.py produziu oito conjuntos com os corpos de referência do projeto, pesos transferidos por proximidade e ajustes de cabeça e saia. O kit usa seis slots de material por conjunto. Os arquivos Trajes_Manny.blend e Trajes_Quinn.blend contêm as peças e as armaduras. Os ativos DA_CR_Traje_00 até 07 fornecem nome, raridade, corpo, descrição das peças, referências de materiais e cores. O campo CabecaMetaHuman é opcional, com LOD 3 ou superior. O guia está em CalmonRoyale_Fontes/GUIA-METAHUMAN.md. Não foram importados rostos externos.
+
+As operações de Character Parts do controlador e do peão do Lyra instanciam ACRModelo. A escolha é replicada por UCRTrajes. Os bots recebem combinações sorteadas. O teste D confirmou oito aparências entre 30 personagens, conferiu a leitura do SaveGame separado CR_Teste_GuardaRoupa, os gestos, as oito prévias e a porta. O saguão da automação é prolongado para registrar as capturas, sem mudar o tempo da partida jogável. Em dois mundos do PIE conectados pelo endereço local, o cliente recebeu Mototaxista e o servidor recebeu Baiana de Saia. As duas instâncias confirmaram as escolhas remotas e os modelos correspondentes. Não houve publicação na internet.
+
+A parte C registrou 30,77 FPS e 2.240,2 MiB no RHI. A primeira rodada D registrou 34,45 FPS e 2.262,9 MiB. A revisão final ficou em 30,99 FPS e 2.321 MiB com 30 vivos em 1920 × 1080. A taxa ainda está abaixo da meta de 40 FPS. A auditoria confirmou 1.330 arquivos de conteúdo da cópia anterior às skins sem mudança. Em algumas poses ainda há interseções nos tecidos, principalmente com os braços elevados e entre as pernas. Veja as 19 imagens D em Prints. Repita Testar2.ps1 D para o ensaio de carga e Testar2.ps1 RedeD para o teste local de replicação. O relatório consolidado é CalmonRoyale_Fontes/RELATORIO-REALISMO.md.
+
+## Verificação final com dano
+
+A rodada Final em 16/12/2026, após a integração do Guarda-Roupa, confirmou os 30 pousos, o paraquedas a 119,27 m, vida 100 no pouso, os dois itens coletados, a zona reduzindo a vida de 100 para 96, a eliminação e a tela CALMON É SEU! em primeiro de 30. A automação de resultado usa reposicionamento, zona acelerada e eliminações controladas. As 12 imagens Final foram feitas diretamente da janela da partida em 1920 × 1080. A medição ficou em 35,27 FPS e 2.302,1 MiB, com 21 vivos ao final da amostra. A referência de carga contínua continua sendo D com os 30 vivos.
+
+Para repetir no diretório CalmonRoyale_Fontes/Realismo, use .\Testar2.ps1 Final com o editor fechado. Veja a sequência em CalmonRoyale_Fontes/Galeria.html e o relatório em CalmonRoyale_Fontes/RELATORIO-REALISMO.md.

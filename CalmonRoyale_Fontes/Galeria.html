@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmon Royale • Álbum de teste</title>
+<style>
+*{box-sizing:border-box} body{background:#101d21;color:#fff3dd;margin:0 auto;max-width:1320px;padding:clamp(18px,4vw,64px);font:16px/1.5 system-ui}
+h1{font-size:clamp(36px,5vw,72px);letter-spacing:-.045em;line-height:1;margin:8px 0 16px}h2{font-weight:600;margin:2em 0 15px;font-size:24px}
+small,.cap{color:#eab369;letter-spacing:.16em;font-weight:700;font-size:12px;text-transform:uppercase}p{color:#c1d6d1;margin:.5em 0 1em;max-width:78ch}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0}
+a{color:inherit;text-decoration:none}nav a,button{color:#f8ead3;cursor:pointer;background:#263e41;border:1px solid #416363;padding:10px 14px;border-radius:5px;font:600 14px system-ui}
+a:hover,button:hover{color:#fbc77e}a:focus-visible,button:focus-visible{outline:solid 3px #9ad8be}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr))}
+figure{background:#193035;margin:0;overflow:hidden;border-radius:7px;border:1px solid #2c4649}
+img{display:block;width:100%;height:auto}figure img{aspect-ratio:1.84;object-fit:contain;background:#091417}
+figcaption{padding:12px 15px;font-size:16px}figcaption span{display:block;font-size:13px;color:#99bab6}
+dialog{padding:0;background:#101d21;color:#fff3dd;border:1px solid #426661;max-width:97vw;width:1650px;border-radius:6px}dialog::backdrop{background:#030c0eee}dialog img{object-fit:contain;max-height:81vh}
+footer{display:flex;align-items:center;gap:5px;padding:8px;flex-wrap:wrap}#legenda{flex:1;min-width:120px;padding-left:8px}
+</style>
+<header><small>Botas, ruas e céu do sertão &nbsp; / &nbsp; Miguel Calmon · BA</small>
+<h1>Calmon Royale</h1><p>Capturas do Unreal Editor em 15 e 16 de dezembro de 2026. Clique para ampliar e use as setas para navegar. Esc fecha a imagem.</p>
+<nav><a href="#partida">Partida</a><a href="#roupas">Guarda-Roupa</a><a href="#cidade">Cidade</a><a href="RELATORIO-REALISMO.md">Relatório</a></nav></header>
+<main></main><dialog><img id="inteira" alt=""><footer><span id="legenda"></span><button id="ant" aria-label="Imagem anterior">←</button><button id="prox" aria-label="Próxima imagem">→</button><button id="fechar">Fechar</button></footer></dialog>
+<script>
+const secoes=[
+['partida','Partida completa','Rodada de verificação com dano e eliminações ativos. O piloto automático reposiciona o jogador, acelera a zona e controla as eliminações finais.',[
+['Final_00_Saguao','Saguão'],['Final_01_Aviao','Avião da Feira'],['Final_02_Salto','Salto'],['Final_03_Paraquedas','Paraquedas'],['Final_04_Pouso','Pouso'],['Final_05_Centro','Centro'],['Final_06_RHI','Medição do Unreal'],['Final_07_Coleta','Coleta'],['Final_08_Kit','Kit'],['Final_09_Zona','Zona'],['Final_10_Eliminacao','Eliminação'],['Final_11_Vitoria','Vitória']]],
+['roupas','Guarda-Roupa','Oito conjuntos originais e dois emotes. Abra com G no saguão e use J para os gestos.',[
+['D_08_GuardaRoupa','Vaqueiro do Sertão'],['D_14_Traje_01','Feirante'],['D_14_Traje_02','Mototaxista'],['D_14_Traje_03','Sanfoneiro'],['D_09_Baiana','Baiana de Saia'],['D_14_Traje_05','Agente de Saúde'],['D_14_Traje_06','Garimpeiro'],['D_10_Prata','Lampião de Prata'],['D_11_Gestos','Menu rápido'],['D_12_Festa','Comemoração'],['D_13_Forro','Forró']]],
+['cidade','Cidade e desempenho','Os avisos que aparecem nas imagens são do editor. O relatório explica o que mudou em cada rodada.',[
+['Antes_05_Centro','Antes das mudanças'],['A_01_Aviao','A • Avião'],['A_03_Paraquedas','A • Velame'],['A_11_Vitoria','A • Resultado'],['B_05_Centro','B • Centro com as casas V2'],['C_05_Centro','C • Kit urbano e iluminação'],['C_07_Entrada','C • Porta por proximidade'],['D_07_Entrada','D • Entrada com skin'],['D_06_RHI','D • Medição com 30 vivos']]]];
+const fotos=[],d=document.querySelector('dialog'),el=id=>document.getElementById(id);let idx=0;
+function exibir(i){idx=(i+fotos.length)%fotos.length;let [nome,rotulo]=fotos[idx];el('inteira').src='Prints/'+nome+'.jpg';el('inteira').alt=rotulo;el('legenda').textContent=(idx+1)+' / '+fotos.length+'  ·  '+rotulo;if(!d.open)d.showModal()}
+for(const [id,t,resumo,itens] of secoes){
+ const s=document.createElement('section');s.id=id;s.innerHTML='<h2>'+t+'</h2><p>'+resumo+'</p><div class="grid"></div>';document.querySelector('main').append(s);
+ for(const [nome,rotulo] of itens){
+  const a=document.createElement('a');a.href='Prints/'+nome+'.jpg';const n=fotos.push([nome,rotulo])-1;
+  a.innerHTML='<figure><img loading="lazy" alt="'+rotulo+'" src="'+a.href+'"><figcaption>'+rotulo+'<span>'+nome+'.png</span></figcaption></figure>';a.onclick=e=>{e.preventDefault();exibir(n)};s.querySelector('.grid').append(a);
+ }
+}
+el('fechar').onclick=()=>d.close();el('ant').onclick=()=>exibir(idx-1);el('prox').onclick=()=>exibir(idx+1);
+document.addEventListener('keydown',e=>{if(d.open){if(e.key=='ArrowLeft')exibir(idx-1);if(e.key=='ArrowRight')exibir(idx+1)}})
+</script></html>

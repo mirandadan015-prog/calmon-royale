@@ -1,0 +1,122 @@
+Using bundled DotNet SDK version: 10.0 win-x64
+Running UnrealBuildTool: dotnet "..\..\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" LyraEditor Win64 Development -Project=E:\UnrealProjetos\LyraStarterGame.uproject -WaitMutex -NoHotReload -NoUBA -ForceUnity -DisableAdaptiveUnity -MaxParallelActions=1 -UBANoDetour
+Log file: C:\Users\miran\AppData\Local\UnrealBuildTool\Log.txt
+Executing up to 1 actions based on MaxProcessorCount override
+UbaSessionServer - Disable remote execution (remote sessions will finish current processes)
+Compiling GameFeaturePlugins in branch ++UE5+Release-5.9
+Invalidating makefile for LyraEditor (source file added)
+Warning: Plugin 'Fab' does not list plugin 'ToolsetRegistry' as a dependency, but module 'FabToolset' depends on module 'ToolsetRegistry'.
+Building LyraEditor...
+===== Toolchain Information =====
+Using ISPC compiler (C:\Program Files\Epic Games\UE_5.9\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.44.35230 toolchain (E:\VisualStudio2022\VC\Tools\MSVC\14.44.35207) and Windows 10.0.26100.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 4 action(s)
+  CPU 8 physical cores, 16 logical cores
+  Memory 19.86 GB physical, 27.61 GB/32.47 GB committed
+  UBA Storage capacity 40 GB
+[1/4] Compile [x64] Module.CalmonRoyaleRuntime.cpp [NoUba]
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(81,26): error C3535: nￆo ﾂ possﾡvel deduzir tipo para 'auto *' a partir de 'ElementType'
+        with
+        [
+            ElementType=TObjectPtr<AActor>
+        ]
+    for(auto* A:L->Actors)
+                         ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(81,26): error C2440: 'inicializando': nￆo ﾂ possﾡvel converter de 'ElementType' para '<error type> *'
+        with
+        [
+            ElementType=TObjectPtr<AActor>
+        ]
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(81,26): note: Nenhum operador de conversￆo definida pelo usuﾠrio disponﾡvel que possa realizar esta conversￆo, ou o operador nￆo pode ser chamado
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(83,13): error C2664: 'bool IsValid(const UObject *)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'const UObject *'
+        if(!IsValid(A))continue;
+            ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(83,21): note: Tipos apontados nￆo sￆo relacionados; conversￆo requer reinterpret_cast, conversￆo C-style ou conversￆo function-style entre parﾈnteses
+        if(!IsValid(A))continue;
+                    ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\CoreUObject\Public\UObject\Object.h(1901,26): note: consulte a declaraﾇￆo de 'IsValid'
+UE_FORCEINLINE_HINT bool IsValid(const UObject *Test)
+                         ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(83,13): note: ao tentar corresponder a lista de argumentos '(<error type> *)'
+        if(!IsValid(A))continue;
+            ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,85): error C2665: 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray': nenhuma funﾇￆo sobrecarregada pode converter todos os tipos de argumento
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                    ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(236,1): note: poderia ser 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &&)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,85): note: 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &&)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &&'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                    ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,86): note: Razￆo: nￆo ﾂ possﾡvel converter de '<error type> *' para 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                     ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(236,1): note: ou       'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(const TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,85): note: 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(const TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'const TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24> &'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                    ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,86): note: Razￆo: nￆo ﾂ possﾡvel converter de '<error type> *' para 'const TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                     ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(235,2): note: ou       'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(const AActor *,bool)'
+	TInlineComponentArray(const AActor* Actor, bool bIncludeFromChildActors = false);
+	^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,85): note: 'TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent *,24>::TInlineComponentArray(const AActor *,bool)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'const AActor *'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                    ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,86): note: Tipos apontados nￆo sￆo relacionados; conversￆo requer reinterpret_cast, conversￆo C-style ou conversￆo function-style entre parﾈnteses
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                     ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(86,85): note: ao tentar corresponder a lista de argumentos '(<error type> *)'
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+                                                                                    ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,57): error C2665: 'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray': nenhuma funﾇￆo sobrecarregada pode converter todos os tipos de argumento
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                        ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(236,1): note: poderia ser 'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(TInlineComponentArray<UStaticMeshComponent *,24> &&)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,57): note: 'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(TInlineComponentArray<UStaticMeshComponent *,24> &&)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'TInlineComponentArray<UStaticMeshComponent *,24> &&'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                        ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,58): note: Razￆo: nￆo ﾂ possﾡvel converter de '<error type> *' para 'TInlineComponentArray<UStaticMeshComponent *,24>'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                         ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(236,1): note: ou       'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(const TInlineComponentArray<UStaticMeshComponent *,24> &)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,57): note: 'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(const TInlineComponentArray<UStaticMeshComponent *,24> &)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'const TInlineComponentArray<UStaticMeshComponent *,24> &'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                        ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,58): note: Razￆo: nￆo ﾂ possﾡvel converter de '<error type> *' para 'const TInlineComponentArray<UStaticMeshComponent *,24>'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                         ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine\Classes\GameFramework\Actor.h(235,2): note: ou       'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(const AActor *,bool)'
+	TInlineComponentArray(const AActor* Actor, bool bIncludeFromChildActors = false);
+	^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,57): note: 'TInlineComponentArray<UStaticMeshComponent *,24>::TInlineComponentArray(const AActor *,bool)': nￆo ﾂ possﾡvel converter um argumento 1 de '<error type> *' em 'const AActor *'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                        ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,58): note: Tipos apontados nￆo sￆo relacionados; conversￆo requer reinterpret_cast, conversￆo C-style ou conversￆo function-style entre parﾈnteses
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                         ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(97,57): note: ao tentar corresponder a lista de argumentos '(<error type> *)'
+        TInlineComponentArray<UStaticMeshComponent*> Via(A);
+                                                        ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(114,51): error C3535: nￆo ﾂ possﾡvel deduzir tipo para 'auto *' a partir de 'TObjectPtr<APawn>'
+    auto* PC=W->GetFirstPlayerController();auto* P=PC?PC->GetPawn():nullptr;if(!P)return;
+                                                  ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(114,51): error C2440: 'inicializando': nￆo ﾂ possﾡvel converter de 'TObjectPtr<APawn>' para '<error type> *'
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRAmbiente.cpp(114,51): note: Nenhum operador de conversￆo definida pelo usuﾠrio disponﾡvel que possa realizar esta conversￆo, ou o operador nￆo pode ser chamado
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRArte.inl(20,35): warning C4305: 'argumento': truncamento de 'double' para 'float'
+    if(Tipo==TEXT("Reboco")){Cor*=1.16;Cor.A=1;}
+                                  ^
+Total time in Unreal Build Accelerator local executor: 19.45 seconds
+
+Result: Failed (OtherCompilationError)
+Trace written to file C:\Users\miran\AppData\Local\UnrealBuildTool\Trace.uba with size 20.6kb

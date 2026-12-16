@@ -1,4 +1,6 @@
 #include "CRZona.h"
+class UCRTerritorio;
+namespace CRCidade { UCRTerritorio* Territorio(UWorld*); }
 #include "CRFluxoPartidaComponent.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -29,7 +31,7 @@ ACRZona::ACRZona()
 void ACRZona::BeginPlay()
 {
     Super::BeginPlay();
-    Territorio=LoadObject<UCRTerritorio>(nullptr,TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio"));
+    Territorio=CRCidade::Territorio(GetWorld());
     if (GetNetMode()!=NM_DedicatedServer && Territorio) CriarParede();
 }
 

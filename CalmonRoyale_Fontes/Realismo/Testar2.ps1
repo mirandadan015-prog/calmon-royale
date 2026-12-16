@@ -1,4 +1,4 @@
-param([ValidateSet('Antes','Grade','A','B','C','D','Pacote')][string]$Parte='Antes')
+param([ValidateSet('Antes','Grade','A','B','C','D','Pacote','MontarB','MontarC','MontarD','RedeD','Final')][string]$Parte='Antes')
 $ErrorActionPreference='Stop'
 $raiz='E:\UnrealProjetos'
 $g=$PSScriptRoot
@@ -14,7 +14,7 @@ if($previas){
 }
 $proc=Start-Process -FilePath $ue -ArgumentList $opcoes -PassThru -WindowStyle Hidden
 "PID $($proc.Id) LOG $log"
-if($Parte -in 'Antes','A','B','C','D'){
+if($Parte -in 'Antes','A','B','C','D','Final'){
   $csv=[IO.Path]::ChangeExtension($log,'.csv')
   while(!$proc.WaitForExit(1000)){
       $vram=nvidia-smi.exe --query-gpu=timestamp,memory.used,utilization.gpu --format=csv,noheader,nounits

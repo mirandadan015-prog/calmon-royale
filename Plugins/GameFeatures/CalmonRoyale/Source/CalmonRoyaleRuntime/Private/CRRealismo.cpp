@@ -4,6 +4,9 @@
 #include "CRLoot.h"
 #include "CRZona.h"
 #include "CRPainel.h"
+#include "CRTrajes.h"
+#include "Engine/SkeletalMesh.h"
+namespace CRModa { bool Montar(); }
 #include "Editor.h"
 #include "FileHelpers.h"
 #include "Containers/Ticker.h"
@@ -29,9 +32,15 @@
 #include "RHIStats.h"
 #include "UnrealClient.h"
 #include "Slate/SceneViewport.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/SWindow.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "UObject/SavePackage.h"
 
+namespace CRAmb { bool ConferirPorta(UWorld*,APawn*,bool); }
+namespace CRCidade { bool Arte(UWorld*); bool Montar(UWorld*); bool PontosPCG(); }
 namespace CRRealismo
 {
 bool Importar(const FString&,const FString&,bool);
@@ -76,6 +85,7 @@ struct FEnsaio
 {
     FString Parte;
     int Passo=0;
+    int Prova=0;
     double T0=0, Inicio=0, Anterior=0;
     uint64 Frame=0, Pico=0;
     float Vida=0;
@@ -91,7 +101,24 @@ struct FEnsaio
     void Foto(const TCHAR* Nome)
     {
         FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Parte+TEXT("_")+Nome+TEXT(".png")));
-        FScreenshotRequest::RequestScreenshot(Dest,true,false,false,FIntRect(),true);
+        bool Salvo=false;
+        for(const auto& C:GEngine->GetWorldContexts())
+        {
+            if(C.WorldType!=EWorldType::PIE||!C.World()||!C.World()->GetGameViewport())continue;
+            auto Tela=C.World()->GetGameViewport()->GetWindow();
+            if(!Tela.IsValid())continue;
+            TArray<FColor> Pixels;FIntVector Tamanho;
+            if(FSlateApplication::Get().TakeScreenshot(Tela.ToSharedRef(),Pixels,Tamanho)&&Tamanho.X>0&&Tamanho.Y>0&&Pixels.Num()==Tamanho.X*Tamanho.Y)
+            {
+                for(FColor& Cor:Pixels)Cor.A=255;
+                TArray64<uint8> Png;
+                FImageUtils::PNGCompressImageArray(Tamanho.X,Tamanho.Y,TArrayView64<const FColor>(Pixels.GetData(),Pixels.Num()),Png);
+                Salvo=FFileHelper::SaveArrayToFile(Png,*Dest);
+                if(Salvo)UE_LOG(LogTemp,Display,TEXT("CR_R2 janela do jogo %dx%d"),Tamanho.X,Tamanho.Y);
+            }
+            if(Salvo)break;
+        }
+        if(!Salvo)FScreenshotRequest::RequestScreenshot(Dest,true,false,false,FIntRect(),true);
         UE_LOG(LogTemp,Display,TEXT("CR_R2 foto %s"),*Dest);
         Anterior=FPlatformTime::Seconds();
     }
@@ -112,13 +139,18 @@ struct FEnsaio
             T0=Agora;
             if(Parte==TEXT("Grade")) return Fim(Importar(TEXT("Feira.json"),TEXT("Voo"),false) && Grade(M),TEXT("HLOD e modelos"));
             if(Parte==TEXT("Pacote"))return Fim(Importar(TEXT("Feira.json"),TEXT("Voo"),false),TEXT("Modelos"));
+            if(Parte==TEXT("MontarB"))return Fim(CRCidade::Montar(M),TEXT("Cidade V2"));
+            if(Parte==TEXT("B") && !FPaths::FileExists(FPaths::ProjectDir()/TEXT("Plugins/GameFeatures/CalmonRoyale/Content/Cidade/V2/PCG_Caatinga.uasset")) && !CRCidade::PontosPCG())return Fim(false,TEXT("PCG"));
+            if(Parte==TEXT("MontarC"))return Fim(Importar(TEXT("Sertao.json"),TEXT("Kit"),true) && CRCidade::Arte(M),TEXT("Kit de rua"));
+            if(Parte==TEXT("MontarD"))return Fim(CRModa::Montar(),TEXT("Trajes"));
             Texturas();
             auto* A=NewObject<ULevelEditorPlaySettings>();
-            A->SetPlayNetMode(PIE_Standalone);
-            A->SetPlayNumberOfClients(1);
+            A->SetPlayNetMode(Parte==TEXT("RedeD")?PIE_ListenServer:PIE_Standalone);
+            A->SetPlayNumberOfClients(Parte==TEXT("RedeD")?2:1);
             A->SetRunUnderOneProcess(true);
             A->NewWindowWidth=1920; A->NewWindowHeight=1112;
             A->SetClientWindowSize(FIntPoint(1920,1112));
+            if(Parte==TEXT("RedeD")){A->NewWindowWidth=800;A->NewWindowHeight=520;A->SetClientWindowSize(FIntPoint(800,520));}
             FRequestPlaySessionParams P;
             P.EditorPlaySettings=A;
             P.bAllowOnlineSubsystem=false;
@@ -127,6 +159,46 @@ struct FEnsaio
             return true;
         }
         if(Agora-T0>390) return Fim(false,TEXT("Tempo esgotado"));
+        if(Parte==TEXT("RedeD"))
+        {
+            if(Agora-T0>230)return Fim(false,TEXT("Tempo de rede"));
+            UWorld* Serv=nullptr;UWorld* Cli=nullptr;
+            for(const auto& C:GEngine->GetWorldContexts())if(C.WorldType==EWorldType::PIE&&C.World())
+            {
+                if(C.World()->GetNetMode()==NM_ListenServer)Serv=C.World();
+                if(C.World()->GetNetMode()==NM_Client)Cli=C.World();
+            }
+            if(!Serv||!Cli||!Serv->GetGameState()||!Cli->GetGameState())return true;
+            auto* FC=Cli->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+            auto* FS=Serv->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+            if(!FC||!FS||FC->Fase!=ECRFase::Saguao)return true;
+            auto* PC1=Cli->GetFirstPlayerController();auto* PC2=Serv->GetFirstPlayerController();
+            if(!PC1||!PC2||!PC1->GetPawn()||!PC2->GetPawn()||!PC1->PlayerState||!PC2->PlayerState)return true;
+            auto* Um=PC1->GetPawn()->FindComponentByClass<UCRTrajes>();
+            auto* Dois=PC2->GetPawn()->FindComponentByClass<UCRTrajes>();
+            if(!Um||!Dois||!Um->Carregou||!Dois->Carregou)return true;
+            auto Remoto=[](UWorld* Mundo,int Id)->UCRTrajes*
+            {
+                for(auto& PS:Mundo->GetGameState()->PlayerArray)
+                    if(PS&&PS->GetPlayerId()==Id&&PS->GetPawn())return PS->GetPawn()->FindComponentByClass<UCRTrajes>();
+                return nullptr;
+            };
+            auto* R1=Remoto(Serv,PC1->PlayerState->GetPlayerId());auto* R2=Remoto(Cli,PC2->PlayerState->GetPlayerId());
+            if(!R1||!R2||!IsValid(R1->Modelo)||!IsValid(R2->Modelo)||R1==Dois||R2==Um)return true;
+            if(!Passo)
+            {
+                FS->Limite+=15.f;Um->Selecionar(4);Dois->Selecionar(2);++Passo;Anterior=Agora;
+                UE_LOG(LogTemp,Display,TEXT("CR_ROUPA Rede duas escolhas enviadas"));
+                return true;
+            }
+            if(Agora-Anterior>16)return Fim(false,TEXT("Replica ausente"));
+            if(R1->Escolha==4&&R2->Escolha==2&&R1->Modelo->Ativo==R1->Catalogo[4]&&R2->Modelo->Ativo==R2->Catalogo[2])
+            {
+                UE_LOG(LogTemp,Display,TEXT("CR_ROUPA cliente recebeu %s e servidor recebeu %s"),*R2->Modelo->Ativo->Nome.ToString(),*R1->Modelo->Ativo->Nome.ToString());
+                return Fim(true,TEXT("Skins em dois mundos"));
+            }
+            return true;
+        }
         UWorld* W=nullptr;
         for(const auto& C:GEngine->GetWorldContexts())
             if(C.WorldType==EWorldType::PIE && C.World() && C.World()->GetGameState()) W=C.World();
@@ -143,11 +215,79 @@ struct FEnsaio
         auto* Z=F->Zona.Get();
         if(!H||!B) return true;
         const double Desde=Agora-Anterior;
+        if(!Passo && Parte==TEXT("D") && F->Fase==ECRFase::Saguao && F->Limite>0)
+        {
+            auto* T=P->FindComponentByClass<UCRTrajes>();
+            if(!T||!IsValid(T->Modelo))
+            {
+                if(F->Restante()<8)return Fim(false,TEXT("Sem Character Part"));
+                return true;
+            }
+            if(!Prova)
+            {
+                if(F->Lista.Num()<30||F->Restante()>12.f)return true;
+                F->Limite+=16.f;
+                T->Menu(1);
+                if(!T->Previa)return Fim(false,TEXT("Sem previa"));
+                for(int I=0;I<8;I++)
+                {
+                    T->Ver(I);auto* D=T->Catalogo[I].Get();
+                    if(!D||D->Pecas.Num()!=5||!D->Conjunto||T->Previa->Ativo!=D||D->Corpo->GetSkeleton()!=D->Conjunto->GetSkeleton())return Fim(false,TEXT("Traje invalido"));
+                }
+                UE_LOG(LogTemp,Display,TEXT("CR_ROUPA 8 esqueletos e 40 campos de pecas"));
+                T->Ver(0);Prova=1;Anterior=Agora;return true;
+            }
+            if(Prova==1&&Desde>1.2){Foto(TEXT("08_GuardaRoupa"));Prova++;return true;}
+            if(Prova==2&&Desde>.65){T->Ver(1);Prova=50;Anterior=Agora;return true;}
+            if(Prova>=50&&Prova<=59)
+            {
+                if(Desde<.7)return true;
+                const int Outros[]={1,2,3,5,6};
+                int I=(Prova-50)/2;
+                if(Prova%2==0){Foto(*FString::Printf(TEXT("14_Traje_%02d"),Outros[I]));Prova++;return true;}
+                if(I<4){T->Ver(Outros[I+1]);Prova++;}else {T->Ver(4);Prova=3;}
+                Anterior=Agora;return true;
+            }
+            if(Prova==3&&Desde>.8){Foto(TEXT("09_Baiana"));Prova++;return true;}
+            if(Prova==4&&Desde>.65){T->Ver(7);Prova++;Anterior=Agora;return true;}
+            if(Prova==5&&Desde>.75){Foto(TEXT("10_Prata"));Prova++;return true;}
+            if(Prova==6&&Desde>.65)
+            {
+                if(!T->Equipar()||T->Escolha!=7 || T->Modelo->Ativo!=T->Catalogo[7])return Fim(false,TEXT("Equipar ou SaveGame"));
+                T->Menu(2);Prova++;Anterior=Agora;return true;
+            }
+            if(Prova==7&&Desde>.6){Foto(TEXT("11_Gestos"));Prova++;return true;}
+            if(Prova==8&&Desde>.55){T->Fechar();T->PedirGesto(1);Prova++;Anterior=Agora;return true;}
+            if(Prova==9&&Desde>.65){if(T->Modelo->Acao!=1)return Fim(false,TEXT("Comemorar"));Foto(TEXT("12_Festa"));Prova++;return true;}
+            if(Prova==10&&Desde>.75){T->PedirGesto(2);Prova++;Anterior=Agora;return true;}
+            if(Prova==11&&Desde>.65){if(T->Modelo->Acao!=2)return Fim(false,TEXT("Forro"));Foto(TEXT("13_Forro"));Prova++;return true;}
+            if(Prova<12 || Desde<.65)return true;
+            if(F->Lista.Num()==30 && F->Restante()<=8)
+            {
+                int Vestidos=0;TSet<uint8> Diferentes;
+                for(auto& J:F->Lista)if(J.Estado&&J.Estado->GetPawn())
+                    if(auto* Traje=J.Estado->GetPawn()->FindComponentByClass<UCRTrajes>())
+                        if(IsValid(Traje->Modelo)&&Traje->Modelo->Ativo){Vestidos++;Diferentes.Add(Traje->Escolha);}
+                UE_LOG(LogTemp,Display,TEXT("CR_ROUPA equipar save emotes OK modelos=%d variedade=%d"),Vestidos,Diferentes.Num());
+                if(Vestidos!=30||Diferentes.Num()<2)return Fim(false,TEXT("Modelos"));
+            }
+        }
         if(!Passo && F->Lista.Num()==30 && F->Fase==ECRFase::Saguao && F->Restante()<=8)
         {
             int Bots=0;
             for(auto& I:F->Lista) if(I.Estado && I.Estado->IsABot()) ++Bots;
             if(Bots!=29) return Fim(false,TEXT("Quantidade de bots"));
+            if(Parte==TEXT("C") || Parte==TEXT("D"))
+            {
+                int Qt=0;
+                for(auto& J:F->Lista)if(J.Estado)
+                    if(auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(J.Estado.Get()))
+                    {
+                        ASC->AddLooseGameplayTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.DamageImmunity")));
+                        ++Qt;
+                    }
+                UE_LOG(LogTemp,Display,TEXT("CR_R2 apenas ensaio de carga com imunidade para %d"),Qt);
+            }
             Foto(TEXT("00_Saguao")); ++Passo;
         }
         if(!V) return true;
@@ -207,6 +347,12 @@ struct FEnsaio
         {
             Inicio=Agora; Frame=GFrameCounter; ++Passo;
         }
+        else if(Passo==31 && Desde>1.3)
+        {
+            if(!CRAmb::ConferirPorta(W,P,false))return Fim(false,TEXT("Porta fechada"));
+            Foto(TEXT("07_Entrada"));++Passo;
+        }
+        else if(Passo==32 && Desde>1.4)return Fim(true,TEXT("Centro e porta"));
         else if(Passo==11)
         {
             FRHIMemoryStats Mem;
@@ -227,7 +373,13 @@ struct FEnsaio
         else if(Passo==13 && Desde>1)
         {
             PC->ConsoleCommand(TEXT("stat RHI"));
-            if(Parte!=TEXT("A")) return Fim(true,TEXT("Amostra de 10 segundos"));
+            if(Parte==TEXT("C") || Parte==TEXT("D"))
+            {
+                if(F->Vivos!=30)return Fim(false,TEXT("Amostra sem 30 vivos"));
+                if(!CRAmb::ConferirPorta(W,P,true))return Fim(false,TEXT("Porta ausente"));
+                Passo=31;Anterior=Agora;return true;
+            }
+            if(Parte!=TEXT("A") && Parte!=TEXT("Final")) return Fim(true,TEXT("Amostra de 10 segundos"));
             ++Passo;
         }
         else if((Passo==14||Passo==15) && Desde>1.4 && F->Loot)
