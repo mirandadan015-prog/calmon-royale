@@ -5,13 +5,13 @@ if(Get-Process UnrealEditor* -ErrorAction SilentlyContinue){throw 'Feche o edito
 $stamp=Get-Date -Format yyyyMMdd-HHmmss
 $log="$g\PIE-$Nome-$stamp.log"
 $exe='C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'
-$flag=if($Modo -eq 'E4_Jogo'){'-game'}else{'/CalmonRoyale/Maps/L_Calmon_Pontos'}
+$flag=if($Modo -in 'E4_Jogo','E4_Tempo'){'-game'}else{'/CalmonRoyale/Maps/L_Calmon_Pontos'}
 $opts=@("$raiz\LyraStarterGame.uproject",$flag,"-CRRealismo=$Modo","-E5Rotulo=$Nome","-CRNivel=$Nivel",'-NoSound','-NoSplash','-NoP4','-NoLiveCoding','-Unattended','-NoAutoSave','-RenderOffscreen','-windowed','-ResX=1920','-ResY=1080','-NoRestoreOpenAssetTabs','-DisablePlugins=SemanticSearch','-NoScreenMessages','-ini:Engine:[/Script/Engine.Engine]:bEnableOnScreenDebugMessages=False','-ExecCmds="PixelStreaming2.Editor.AutoStreamPIE 0,t.MaxFPS 0,DisableAllScreenMessages"',"-abslog=$log")
 if($Nome -like "*Ocaso*"){$opts+="-E5Entardecer"}
 if($Perfil){$null=New-Item -ItemType Directory -Force -Path "$dir\Caches";$opts+=@('-trace=cpu,gpu,frame,bookmark',"-tracefile=$dir\Caches\$Nome-$stamp.utrace",'-CRPerfil5')}
 $proc=Start-Process $exe -ArgumentList $opts -WindowStyle Hidden -PassThru
 "PID $($proc.Id) $log"
-if($Modo -eq 'E4_Jogo'){
+if($Modo -in 'E4_Jogo','E4_Tempo'){
 if(!("TelemetriaCalmon" -as [type])){Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;

@@ -39,6 +39,7 @@ UCRTerritorio* UCRPontos::Territorio(UWorld* Mundo)
 #if WITH_EDITOR
 #include "Editor.h"
 #include "FileHelpers.h"
+#include "ImageUtils.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -86,7 +87,7 @@ static UStaticMesh* Criar(FString Nome,TSharedPtr<FJsonObject> Obj)
     if(FPackageName::DoesPackageExist(Caminho))return LoadObject<UStaticMesh>(nullptr,*(Caminho+TEXT(".")+Nome));
     auto* Pkg=CreatePackage(*Caminho);Pkg->FullyLoad();
     auto* Mesh=NewObject<UStaticMesh>(Pkg,*Nome,RF_Public|RF_Standalone|RF_Transactional);
-    Mesh->InitResources();Mesh->GetNaniteSettings().bEnabled=false;
+    Mesh->InitResources();Mesh->GetNaniteSettings().bEnabled=Nome.EndsWith(TEXT("_Redonda"))||Nome.EndsWith(TEXT("_Florada"));
     TArray<FStaticMaterial> Slots;
     for(auto& Mat:Obj->GetArrayField(TEXT("m")))
     {
@@ -133,7 +134,7 @@ static UStaticMesh* Criar(FString Nome,TSharedPtr<FJsonObject> Obj)
             if(!Encontrado){Vertices.Add(P[I],Vert);Pos[Vert]=P[I];}
             auto Id=Desc.CreateVertexInstance(Vert);Tri.Add(Id);
             UV.Set(Id,0,FVector2f(N(A,6+5*I),N(A,7+5*I)));
-            if(Nome==TEXT("SM_Campo_Piso"))
+            if(Nome.EndsWith(TEXT("_Piso")))
             {
                 FVector2D Q(P[I].X,P[I].Y);
                 float H=.5f+.55f*FMath::PerlinNoise2D(Q*.000073)+.23f*FMath::PerlinNoise2D(Q*.00021)+.13f*FMath::PerlinNoise2D(Q*.000409);
@@ -143,7 +144,7 @@ static UStaticMesh* Criar(FString Nome,TSharedPtr<FJsonObject> Obj)
         }
         Desc.CreateTriangle(Groups[int32(N(A,0))],Tri);
     }
-    for(auto Id:Desc.Edges().GetElementIDs())Attr.GetEdgeHardnesses()[Id]=true;
+    for(auto Id:Desc.Edges().GetElementIDs())Attr.GetEdgeHardnesses()[Id]=!Nome.EndsWith(TEXT("_Serras"));
     Mesh->CreateMeshDescription(0,MoveTemp(Desc));Mesh->CommitMeshDescription(0);
     Mesh->Build(true);FStaticMeshCompilingManager::Get().FinishCompilation({Mesh});
     Mesh->CreateBodySetup();auto* Body=Mesh->GetBodySetup();
@@ -173,7 +174,7 @@ bool Campo(UWorld* W)
         for(auto* C:Lista)
         {
             auto Nome=GetNameSafe(C->GetStaticMesh());
-            if(Nome==TEXT("SM_Campo_Piso"))return true;
+            if(Nome.EndsWith(TEXT("_Piso")))return true;
             if(Nome==TEXT("SM_Vale_Piso") || Nome==TEXT("SM_MC_Piso"))
             {
                 I->Modify();C->Modify();C->SetStaticMesh(Piso);C->MarkRenderStateDirty();return true;
@@ -224,6 +225,123 @@ bool Acabamento(UWorld* W)
     UE_LOG(LogTemp,Display,TEXT("CR_E4 novas malhas=%d"),Total);
     return Total==9 && UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos"));
 }
+static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& Novas)
+{
+    FString Txt;TSharedPtr<FJsonObject> J;
+    if(!FFileHelper::LoadFileToString(Txt,*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/FString::Printf(TEXT("Layout%d.json"),Fase)))||
+        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Txt),J))return false;
+    auto* D=UCRPontos::Dados();
+    FString NomeCarta=FString::Printf(TEXT("T_Carta%d"),Fase);
+    FString Pacote=TEXT("/CalmonRoyale/Visual/")+NomeCarta;
+    UTexture2D* Carta=nullptr;
+    if(FPackageName::DoesPackageExist(Pacote))Carta=LoadObject<UTexture2D>(nullptr,*(Pacote+TEXT(".")+NomeCarta));
+    else
+    {
+        FImage Img;
+        if(!FImageUtils::LoadImage(*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/(NomeCarta+TEXT(".png"))),Img))return false;
+        auto* Pkg=CreatePackage(*Pacote);Pkg->FullyLoad();
+        Carta=Cast<UTexture2D>(FImageUtils::CreateTexture(ETextureClass::TwoD,Img,Pkg,NomeCarta,RF_Standalone|RF_Public|RF_Transactional,false));
+        if(!Carta)return false;
+        Carta->LODGroup=TEXTUREGROUP_UI;Carta->NeverStream=true;Carta->PostEditChange();
+        if(!Gravar(Carta))return false;
+    }
+    if(!D||!Carta||J->GetArrayField(TEXT("centros")).Num()!=7)return false;
+    using HISM=UHierarchicalInstancedStaticMeshComponent;
+    TMap<int,ACRBairro*> Bairros;
+    TMap<FString,HISM*> Modelos;
+    TMap<FString,HISM*> Existentes;
+    TMap<FString,UStaticMesh*> Malhas;
+    auto Key=[](int Id,FString K){return FString::FromInt(Id)+TEXT(":")+K;};
+    for(TActorIterator<ACRBairro> I(W);I;++I)
+    {
+        auto* B=*I;Bairros.Add(B->Indice,B);
+        TInlineComponentArray<HISM*> Lista(B);
+        for(auto* C:Lista)
+        {
+            FString K;
+            if(!GetNameSafe(C->GetStaticMesh()).Split(TEXT("_"),nullptr,&K,ESearchCase::CaseSensitive,ESearchDir::FromEnd))continue;
+            Modelos.Add(K,C);Malhas.Add(K,C->GetStaticMesh());Existentes.Add(Key(B->Indice,K),C);
+        }
+    }
+    Malhas.Append(Novas);
+    struct FLote{int Id=0,Dist=0;FString Nome;TArray<FTransform> Itens;};
+    TMap<FString,FLote> Lotes;
+    for(auto& Valor:J->GetArrayField(TEXT("instances")))
+    {
+        auto& A=Valor->AsArray();int I=int(N(A,0));FString K=S(A,1);
+        if(!Malhas.Contains(K)){UE_LOG(LogTemp,Error,TEXT("E5 falta %s"),*K);return false;}
+        auto& L=Lotes.FindOrAdd(Key(I,K));L.Id=I;L.Nome=K;L.Dist=FMath::Max(L.Dist,int(N(A,9)));
+        L.Itens.Emplace(FRotator(0,N(A,5),0),V(A,2)*100,V(A,6));
+    }
+    D->Modify();D->Carta=Carta;
+    D->Lugares.Reset();D->Itens.Reset();
+    for(auto& Valor:J->GetArrayField(TEXT("centros")))
+    {
+        auto& A=Valor->AsArray();auto& B=D->Lugares.AddDefaulted_GetRef();
+        B.Nome=S(A,0);B.Leste=N(A,1);B.Norte=N(A,2);B.Altitude=N(A,3);B.Confianca=S(A,4);
+        B.Referencia=FVector2D(N(A,5),N(A,6));
+    }
+    for(auto& Valor:J->GetArrayField(TEXT("loot")))
+    {
+        auto& A=Valor->AsArray();auto& B=D->Itens.AddDefaulted_GetRef();
+        B.Bairro=int(N(A,0));B.Local=V(A,1)*100;B.Nivel=int(N(A,4));
+    }
+    if(!Bairros.Contains(6))Bairros.Add(6,W->SpawnActor<ACRBairro>());
+    auto& Delta=J->GetArrayField(TEXT("delta"));
+    FVector Global=V(Delta,0)*100.;
+    for(auto& Par:Bairros)
+    {
+        auto* B=Par.Value;B->Modify();B->Plano=D;B->Indice=Par.Key;
+        B->UnregisterAllComponents();
+        B->GetRootComponent()->SetRelativeLocation(Par.Key<0?Global:D->Origem(Par.Key));
+        if(Par.Key==6)B->SetActorLabel(TEXT("Praça Redonda"));
+    }
+    for(auto& Par:Lotes)
+    {
+        auto& L=Par.Value;auto* B=Bairros[L.Id];auto* Mesh=Malhas[L.Nome];auto* C=Existentes.FindRef(Par.Key);
+        if(!C)
+        {
+            C=NewObject<HISM>(B,NAME_None,RF_Transactional);
+            C->SetMobility(EComponentMobility::Static);C->SetupAttachment(B->GetRootComponent());B->AddInstanceComponent(C);
+        }
+        C->Modify();C->ClearInstances();C->SetStaticMesh(Mesh);
+        if(Novas.Contains(L.Nome))C->EmptyOverrideMaterials();
+        else if(auto* M=Modelos.FindRef(L.Nome);M && M!=C)
+            for(int Jj=0;Jj<M->GetNumMaterials();++Jj)C->SetMaterial(Jj,M->GetMaterial(Jj));
+        if(Novas.Contains(L.Nome)||!Existentes.Contains(Par.Key))
+        {
+            bool Solido=Mesh->GetBodySetup() && Mesh->GetBodySetup()->AggGeom.BoxElems.Num()>0;
+            C->SetCollisionProfileName(Solido?TEXT("BlockAll"):TEXT("NoCollision"));C->SetCanEverAffectNavigation(Solido);
+            C->SetGenerateOverlapEvents(false);C->SetCastShadow(L.Nome!=TEXT("Piso")&&L.Nome!=TEXT("Vias"));
+        }
+        if(!Existentes.Contains(Par.Key))C->SetCullDistances(L.Dist*85,L.Dist*100);
+        C->AddInstances(L.Itens,false,false,false);
+    }
+    for(auto& Par:Bairros)
+    {
+        Par.Value->RegisterAllComponents();
+        TInlineComponentArray<HISM*> Lista(Par.Value);
+        for(auto* C:Lista){C->BuildTreeIfOutdated(false,true);C->MarkRenderStateDirty();}
+    }
+    for(TActorIterator<AActor> I(W);I;++I)
+    {
+        if(!I->GetActorLabel().StartsWith(TEXT("Rua ")))continue;
+        if(Global.IsNearlyZero()||I->ActorHasTag(TEXT("E5Centro")))continue;
+        I->Modify();I->UnregisterAllComponents();I->GetRootComponent()->SetRelativeLocation(I->GetRootComponent()->GetRelativeLocation()+Global);
+        I->Tags.Add(TEXT("E5Centro"));I->RegisterAllComponents();
+    }
+    for(TActorIterator<ANavMeshBoundsVolume> I(W);I;++I)
+    {
+        I->Modify();I->SetActorScale3D(FVector(J->GetNumberField(TEXT("lado"))/1500.,J->GetNumberField(TEXT("lado"))/1500.,1.));
+        I->PostEditChange();
+        if(auto* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(W))Nav->OnNavigationBoundsUpdated(*I);
+    }
+    D->MarkPackageDirty();FSavePackageArgs Args;Args.TopLevelFlags=RF_Public|RF_Standalone;
+    FString Arq=FPackageName::LongPackageNameToFilename(D->GetPackage()->GetName(),FPackageName::GetAssetPackageExtension());
+    if(!UPackage::SavePackage(D->GetPackage(),D,*Arq,Args))return false;
+    UE_LOG(LogTemp,Display,TEXT("E5 bairros=%d grupos=%d itens=%d Redonda=%s"),Bairros.Num(),Lotes.Num(),D->Itens.Num(),*D->Lugares[6].Titulo());
+    return UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos"));
+}
 bool AtualizarVisual(UWorld* W,int32 Fase)
 {
     if(!UCRPontos::Ativo(W))return false;
@@ -238,6 +356,7 @@ bool AtualizarVisual(UWorld* W,int32 Fase)
         if(!Malha)return false;
         Novas.Add(K,Malha);
     }
+    if(Fase>=85)return AtualizarBairros(W,Fase,Novas);
     int Refs=0;TSet<FString> Ativas;
     for(TActorIterator<ACRBairro> I(W);I;++I)
     {

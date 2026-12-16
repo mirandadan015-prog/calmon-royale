@@ -200,6 +200,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         }
         Txt(TEXT("R. Otonio V. Velozo"),Projetar(D(-7300,-22400)),9,Branco);
         Txt(TEXT("R. Benjamin Constant"),Projetar(D(-7800,30500)),9,Branco);
+        Txt(TEXT("R. Secunda Rosa Santos"),Projetar(D(-35400,41600)),9,Branco);
         Txt(TEXT("R. da Saudade"),Projetar(D(-34900,52000)),9,Branco);
         Txt(TEXT("R. Serafim Barreto"),Projetar(D(40700,7700)),9,Branco);
     }
@@ -227,9 +228,10 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         Circ(A,M?6:4,Agua,3);
         FString Nome=Carta->Lugares[I].Nome;
         if(M && Carta->Lugares[I].Confianca.Equals(TEXT("A confirmar"),ESearchCase::IgnoreCase))Nome+=TEXT(" *");
-        auto T=A+D(0,M?-24:Delta.Y>0?24:-24);
+        auto T=A+D(0,M?(I==6?-42:-24):Delta.Y>0?24:-24);
         if(!M){if((T-Centro).Size()<27)T.Y=Centro.Y+(T.Y<Centro.Y?-30:30);T.X=FMath::Clamp(T.X,Centro.X-R*.56,Centro.X+R*.56);T.Y=FMath::Clamp(T.Y,Centro.Y-R*.75,Centro.Y+R*.75);}
         Txt(Nome,T,M?14:9,Branco,true);
+        if(M&&I==6)Txt(TEXT("Praça Genésio César"),T+D(0,20),10,Amarelo,true);
     }
     auto Pino=[&](D Mundo,Cor C,const TCHAR* Nome)
     {
@@ -250,7 +252,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     if(M)
     {
         double X=W*.862;
-        Txt(TEXT("CALMON"),D(X,H*.164),21,Agua);
+        Txt(TEXT("CALMON ROYALE"),D(X,H*.164),19,Amarelo);
         Txt(TEXT("ZONA ATUAL"),D(X,H*.278),12,Branco);Linha(D(X-36,H*.303),D(X+36,H*.303),Branco,3);
         Txt(TEXT("PRÓXIMA ZONA"),D(X,H*.358),12,Branco);Linha(D(X-36,H*.382),D(X+36,H*.382),Azul,4);
         if(Voo){Txt(TEXT("ROTA DO AVIÃO"),D(X,H*.448),11,Amarelo);Txt(TEXT("POUSO ESTIMADO"),D(X,H*.493),11,Agua);}

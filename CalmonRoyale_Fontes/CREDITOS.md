@@ -50,3 +50,5 @@ Flora.py e Folhas.py geram as árvores, cactos, folhagem, máscara e vento origi
 Materiais em Pessoas.py e Rebake.py criados no Blender e no Unreal a partir dos seis personagens originais fornecidos. Sem novos modelos externos. As referências de esqueleto seguem as condições do projeto Lyra.
 
 Etapa 5, ajustes após a referência visual. Composição de iluminação, interface e cenário de prévia próprios. Material de nuvem e formas básicas referenciados no motor Unreal instalado, sem incluir os arquivos do motor. A referência de direção visual foi fornecida pelo usuário e permanece na instalação local.
+
+Praça Redonda e atlas. Geometria própria a partir da foto 07 fornecida como referência local, sem incorporar essa fotografia à malha. Traçado adaptado de © colaboradores do OpenStreetMap, sob ODbL 1.0, https://www.openstreetmap.org/copyright . Inclui os caminhos 407247759 e 916029274. Pintura do mapa e curvas ilustrativas geradas localmente.

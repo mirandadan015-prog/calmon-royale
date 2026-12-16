@@ -161,7 +161,7 @@ struct FEnsaio
     }
     bool Tick(float)
     {
-        const bool Jogo=Parte==TEXT("E4_Jogo");
+        const bool Jogo=Parte==TEXT("E4_Jogo")||Parte==TEXT("E4_Tempo");
         if (!GIsRunning || (!GEditor&&!Jogo)) return true;
         if (Saindo)
         {
@@ -199,7 +199,7 @@ struct FEnsaio
             int Ok=0;
             auto* D=UCRPontos::Dados();
             if(!D)return Fim(false,TEXT("Dados"));
-            for(int I=0;I<6;++I)
+            for(int I=0;I<D->Lugares.Num();++I)
             {
                 FVector Centro=D->Origem(I)+FVector(0,I==4?450:780,100*D->Lugares[I].Altitude+100);
                 FNavLocation Nav;
@@ -223,7 +223,7 @@ struct FEnsaio
                     }
                 }
             }
-            return Fim(UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos")) && Ok==6,TEXT("Navmesh"));
+            return Fim(UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos")) && Ok==D->Lugares.Num(),TEXT("Navmesh"));
         }
         if(Jogo&&!T0)T0=Agora;
         if (!T0)
@@ -232,9 +232,16 @@ struct FEnsaio
             if(Parte.StartsWith(TEXT("E5_G")))
             {
                 auto* Dados=UCRPontos::Dados();if(!Dados)return Fim(false,TEXT("Sem coordenadas"));
-                const TCHAR* Nomes[]={TEXT("PORTAL DA CIDADE"),TEXT("IGREJA MATRIZ"),TEXT("CASARÃO DO ARROZ"),TEXT("RODOVIÁRIA"),TEXT("CRUZEIRO"),TEXT("PRAÇA LAURO DE FREITAS")};
-                for(int32 I=0;I<6;I++)if(Dados->Lugares[I].Titulo()!=Nomes[I])return Fim(false,TEXT("Acentos"));
-                return Fim(CRMapa::AtualizarVisual(M,FCString::Atoi(*Parte.Right(1))),TEXT("Visual e seis nomes"));
+                const TCHAR* Nomes[]={TEXT("PORTAL DA CIDADE"),TEXT("IGREJA MATRIZ"),TEXT("CASARÃO DO ARROZ"),TEXT("RODOVIÁRIA"),TEXT("CRUZEIRO"),TEXT("PRAÇA LAURO DE FREITAS"),TEXT("PRAÇA REDONDA")};
+                for(int32 I=0;I<Dados->Lugares.Num();I++)if(Dados->Lugares[I].Titulo()!=Nomes[I])return Fim(false,TEXT("Acentos"));
+                int Fase=FCString::Atoi(*Parte.Mid(4));
+                if(!CRMapa::AtualizarVisual(M,Fase))return Fim(false,TEXT("Atualização visual"));
+                if(Fase>=85)
+                {
+                    if(Dados->Lugares.Num()!=7||Dados->Lugares[6].Titulo()!=Nomes[6])return Fim(false,TEXT("Praça Redonda"));
+                    Parte=TEXT("E4_Nav");T0=0;Passo=0;return true;
+                }
+                return Fim(true,TEXT("Visual e acentuação"));
             }
             if(Parte==TEXT("E4_Arte"))return Fim(CRMapa::Acabamento(M),TEXT("Fachadas"));
             if(Parte==TEXT("E4_Gerar"))return Fim(CRMapa::Montar(),TEXT("Mapa de seis pontos"));
@@ -380,13 +387,13 @@ struct FEnsaio
             }
             if(!Olho.IsValid())return Fim(false,TEXT("Camera"));
             if(PC->GetViewTarget()!=Olho.Get())PC->SetViewTarget(Olho.Get());
-            static const FVector De[]={{-5.5,27,2.15},{-13,23,2.06},{-1,36,5.61},{25.5,13.7,2.04},{-6,364,41},{1,35,76},{0,150,130},{-6,22,2.1},{9,15,3.2},{-10,35,6.12},{0,25,3}};
-            static const FVector Para[]={{0,0,4.63},{-7,-1,7.24},{0,0,4.57},{1,-4,2.6},{0,-30,11},{0,0,0},{0,-63,16},{0,0,4.8},{0,-2,2.8},{-9,0,6.8},{0,0,4.8}};
-            static const float FOV[]={52,81,61,82,42,57,70,75,92,61,73};
-            static const int Bairros[]={0,1,2,3,4,5,4,0,3,1,2};
-            static const TCHAR* Nome[]={TEXT("01_Portal"),TEXT("02_Igreja"),TEXT("03_Casarao"),TEXT("04_Rodoviaria"),TEXT("05_Cruzeiro"),TEXT("06_Praca"),TEXT("07_Serra"),TEXT("08_Placa"),TEXT("09_Terminal"),TEXT("10_Matriz"),TEXT("11_Portao")};
+            static const FVector De[]={{-5.5,27,2.15},{-13,23,2.06},{-1,36,5.61},{25.5,13.7,2.04},{-6,364,41},{1,35,76},{0,150,130},{-6,22,2.1},{9,15,3.2},{-10,35,6.12},{0,25,3},{8.6,50,52},{7.6,14,2.2},{-3,23,3.5},{0,27,3.21}};
+            static const FVector Para[]={{0,0,4.63},{-7,-1,7.24},{0,0,4.57},{1,-4,2.6},{0,-30,11},{0,0,0},{0,-63,16},{0,0,4.8},{0,-2,2.8},{-9,0,6.8},{0,0,4.8},{8.6,-7,0},{8.6,-7,2.35},{-4,0,7.4},{0,0,4.55}};
+            static const float FOV[]={52,81,61,82,42,57,70,75,92,61,73,64,77,72,78};
+            static const int Bairros[]={0,1,2,3,4,5,4,0,3,1,2,6,6,1,2};
+            static const TCHAR* Nome[]={TEXT("01_Portal"),TEXT("02_Igreja"),TEXT("03_Casarao"),TEXT("04_Rodoviaria"),TEXT("05_Cruzeiro"),TEXT("06_Praca"),TEXT("07_Serra"),TEXT("08_Placa"),TEXT("09_Terminal"),TEXT("10_Matriz"),TEXT("11_Portao"),TEXT("12_Aerea"),TEXT("13_Coreto"),TEXT("14_Igreja"),TEXT("15_Casarao")};
             int I=Passo/2;
-            if(I>=UE_ARRAY_COUNT(De))return Desde>1.2?Fim(true,TEXT("Vistas dos seis locais")):true;
+            if(I>=UE_ARRAY_COUNT(De))return Desde>1.2?Fim(true,TEXT("Vistas dos sete locais")):true;
             if(Passo%2==0)
             {
                 auto* D=UCRPontos::Dados();

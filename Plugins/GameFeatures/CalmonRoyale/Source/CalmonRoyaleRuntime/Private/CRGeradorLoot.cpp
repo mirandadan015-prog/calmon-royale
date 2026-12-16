@@ -143,8 +143,16 @@ void ACRGeradorLoot::Gerar()
     };
     if(UCRPontos::Ativo(GetWorld()) && UCRPontos::Dados())
     {
-        for(const auto& I:UCRPontos::Dados()->Itens)
+        // Reserve primeiro uma oportunidade em cada bairro, mesmo com limite pequeno.
+        const auto& Fontes=UCRPontos::Dados()->Itens;
+        TArray<int> Ordem;
+        TSet<int> Vistos;
+        for(int K=0;K<Fontes.Num();++K)if(!Vistos.Contains(Fontes[K].Bairro))
+        {Ordem.Add(K);Vistos.Add(Fontes[K].Bairro);}
+        for(int K=0;K<Fontes.Num();++K)Ordem.AddUnique(K);
+        for(int Id:Ordem)
         {
+            const auto& I=Fontes[Id];
             FVector P=I.Local+UCRPontos::Dados()->Origem(I.Bairro)+FVector(0,0,3);
             int Total=I.Nivel<0?1:(I.Nivel>0?3:R.RandRange(1,3));
             for(int J=0;J<Total && Pontos.Num()<Teto;++J)

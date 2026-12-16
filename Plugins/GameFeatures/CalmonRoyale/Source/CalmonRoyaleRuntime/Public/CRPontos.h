@@ -20,7 +20,8 @@ struct FCRLocal
         for(auto& Letra:S){int32 Id;if(Min.FindChar(Letra,Id))Letra=Mai[Id];}
         return S;
     }
-    FVector Origem() const {return FVector((Leste+90)*100.,(550-Norte)*100.,0);}
+    UPROPERTY() FVector2D Referencia=FVector2D(-90,550);
+    FVector Origem() const {return FVector((Leste-Referencia.X)*100.,(Referencia.Y-Norte)*100.,0);}
 };
 USTRUCT()
 struct FCRDeposito
