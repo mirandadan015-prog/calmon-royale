@@ -11,3 +11,6 @@ Defini escala, cores, superfícies e densidade no GuiaDeArte.md. As 15 imagens d
 
 ## Fase 2
 Gerei 43 mapas em 2K com campos periódicos de relevo. Fiz mestres para piso, paredes, vegetação rasteira e marcas de uso. Há 15 instâncias e um atlas de marcas aplicadas em superfícies finas. Misturei reboco e terra CC0 da biblioteca anterior com material procedural. Os 245 MB de fontes são reproduzíveis e ficam fora do Git por economia do LFS. O Unreal confirmou os materiais e a montagem das vias, Portal e Praça. O fluxo completo passou com média 52,15 e mínimo 26,21 FPS. As marcas de parede são aplicadas com os prédios na fase seguinte.
+
+## Fase 3
+Adicionei chanfros, grades, vitral, frisos, beirais, ripas e mobiliário. As paredes combinam marcas recortadas com tinta dos vértices. As vias receberam sarjetas, meio-fio, calçada, fiação, lixeiras, bancas e placas. Mantive os veículos já estacionados. A serra tem as camadas novas de solo e névoa anterior. Mantive oito variantes em vez de reduzir a seis para não trocar aberturas das 119 casas. O teste validou 18 malhas em 129 instâncias, acessos e fluxo até a vitória. Média 50,97 e mínimo 16,79 FPS. A inscrição CASARÃO DO ARROZ 1928 e quatro placas foram salvas posteriormente pelo teste Placas.
