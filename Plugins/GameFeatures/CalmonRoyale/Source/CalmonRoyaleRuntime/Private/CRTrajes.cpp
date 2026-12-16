@@ -413,19 +413,24 @@ void UCRTrajes::Menu(int Modo)
         if(UCRPontos::Ativo(W))
         {
             auto* Forma=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
-            auto* Parede=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Madeira_305E67.MI_CR_Madeira_305E67"));
-            auto* BaseCor=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Visual/MI5_Madeira.MI5_Madeira"));
-            for(int I=0;I<3;I++)
+            auto* Parede=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Metal_202B34.MI_CR_Metal_202B34"));
+            auto* BaseCor=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Reboco_E5A43C.MI_CR_Reboco_E5A43C"));
+            auto* Disco=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+            auto* LuzBorda=NewObject<UPointLightComponent>(Camera);LuzBorda->SetupAttachment(Camera->GetRootComponent());
+            LuzBorda->SetRelativeLocation(FVector(506,105,54));LuzBorda->SetIntensity(3750);
+            LuzBorda->SetLightColor(FLinearColor(1.f,.66f,.34f));LuzBorda->SetAttenuationRadius(245);
+            LuzBorda->SetCastShadows(false);LuzBorda->RegisterComponent();
+            for(int I=0;I<4;I++)
             {
                 auto* Suporte=NewObject<UStaticMeshComponent>(Camera);Suporte->SetupAttachment(Camera->GetRootComponent());
-                Suporte->SetStaticMesh(Forma);Suporte->SetMaterial(0,I==1?BaseCor:Parede);
-                Suporte->SetWorldScale3D(I==0?FVector(.1,12,7):I==1?FVector(2.61,3.7,.13):FVector(10,12,.1));
-                Suporte->SetRelativeLocation(I==0?FVector(642,0,0):I==1?FVector(436,52,-102.28):FVector(448,0,-115));
+                Suporte->SetStaticMesh(I==1||I==3?Disco:Forma);Suporte->SetMaterial(0,I==1?BaseCor:Parede);
+                Suporte->SetWorldScale3D(I==0?FVector(.1,12,7):I==1?FVector(1.75,1.75,.042):I==3?FVector(1.71,1.71,.047):FVector(10,12,.1));
+                Suporte->SetRelativeLocation(I==0?FVector(642,0,0):I==1?FVector(440,52,-98.05):I==3?FVector(440,52,-98.):FVector(448,0,-107));
                 Suporte->SetCollisionEnabled(ECollisionEnabled::NoCollision);Suporte->SetCastShadow(false);
                 Suporte->SetRelativeRotation(FRotator(2,0,0));Suporte->RegisterComponent();
             }
         }
-        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(UCRPontos::Ativo(W)?18800.f:4200.f);
+        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(UCRPontos::Ativo(W)?8700.f:4200.f);
         Luz->SetAttenuationRadius(540);Luz->SetCastShadows(false);Luz->RegisterComponent();
         Ver(Escolha);
         PC->SetViewTarget(Camera);
@@ -434,7 +439,7 @@ void UCRTrajes::Menu(int Modo)
     auto Fonte=[](int T){return FCoreStyle::GetDefaultFontStyle("Bold",T);};
     const FLinearColor Areia(.99f,.72f,.25f),Tinta(.011f,.028f,.043f,.97f);
     TSharedRef<SVerticalBox> Lista=SNew(SVerticalBox);
-    Lista->AddSlot().AutoHeight().Padding(0,0,0,5)[SNew(STextBlock).Text(FText::FromString(TEXT("CALMON   /   ROYALE"))).Font(Fonte(11)).ColorAndOpacity(Areia)];
+    Lista->AddSlot().AutoHeight().Padding(0,0,0,5)[SNew(STextBlock).Text(FText::FromString(TEXT("CALMON  ROYALE"))).Font(Fonte(11)).ColorAndOpacity(Areia)];
     Lista->AddSlot().AutoHeight().Padding(0,0,0,13)[SNew(STextBlock).Text(FText::FromString(Modo==1?TEXT("Guarda-Roupa"):TEXT("Gestos"))).Font(Fonte(24)).ColorAndOpacity(FLinearColor::White)];
     TSharedRef<SVerticalBox> Opcoes=SNew(SVerticalBox);
     const float AlturaMenu=FMath::Clamp(GV->Viewport->GetSizeXY().Y*.59f,220.f,575.f);
@@ -472,9 +477,10 @@ void UCRTrajes::Menu(int Modo)
             return FText::FromString(CRModa::Raro(int(D->Raridade))+TEXT("   /   ")+D->Pecas.FindRef(TEXT("Colete")));
         }).ColorAndOpacity_Lambda([Seguro](){auto* T=Seguro.Get();return T?CRModa::Cor(int(T->Catalogo[T->Destaque]->Raridade)):FLinearColor::White;})];
         Lista->AddSlot().AutoHeight()
-        [SNew(SButton).IsFocusable(false).ButtonColorAndOpacity(FLinearColor(.15f,.43f,.4f)).ContentPadding(FMargin(15,9)).HAlign(HAlign_Center)
+        [SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Areia).Padding(1.5f)
+         [SNew(SButton).IsFocusable(false).ButtonColorAndOpacity(FLinearColor(.16f,.112f,.04f)).ContentPadding(FMargin(15,9)).HAlign(HAlign_Center)
          .OnClicked_Lambda([Seguro](){if(auto* T=Seguro.Get())T->Equipar();return FReply::Handled();})
-         [SNew(STextBlock).Text(FText::FromString(TEXT("Equipar    [Enter]"))).ColorAndOpacity(Areia).Font(Fonte(14))]];
+         [SNew(STextBlock).Text(FText::FromString(TEXT("Equipar    [Enter]"))).ColorAndOpacity(Areia).Font(Fonte(14))]]];
     }
     Lista->AddSlot().AutoHeight().Padding(0,6,0,0)[SNew(SButton).IsFocusable(false).HAlign(HAlign_Center).ButtonColorAndOpacity(Tinta).ContentPadding(7)
         .OnClicked_Lambda([Seguro](){if(auto* T=Seguro.Get())T->Fechar();return FReply::Handled();})

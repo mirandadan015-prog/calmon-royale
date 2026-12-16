@@ -60,12 +60,12 @@ void Iniciar(UWorld* W)
     Estado.Preset=Alto?2:1;
     if(Novo)FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Estado.Preset);
     Alto=Estado.Preset>=2;
-    float Hora=Novo?(Estado.Preset==0?13.5f:8.5f):15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
+    float Hora=Novo?16.55f:15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
     auto* Sol=Obter<UDirectionalLightComponent>(W);
     Sol->SetMobility(EComponentMobility::Movable);
-    Sol->SetWorldRotation(FRotator(-70.*FMath::Cos((Hora-12.)*PI/12.),Novo?-55.:(15.5-Hora)*15.-14.,0));
+    Sol->SetWorldRotation(FRotator(-70.*FMath::Cos((Hora-12.)*PI/12.),Novo?-63.:(15.5-Hora)*15.-14.,0));
     Sol->SetAtmosphereSunLight(true);Sol->SetIntensity(Novo?8.4f:9.8f);
-    Sol->SetLightColor(FLinearColor(1,.91f,.78f));
+    Sol->SetLightColor(Novo?FLinearColor(1,.747f,.506f):FLinearColor(1,.91f,.78f));
     Sol->SetDynamicShadowDistanceMovableLight(Alto?18000:6300);Sol->SetDynamicShadowCascades(Alto?3:2);
     if(Novo)
     {
@@ -74,14 +74,15 @@ void Iniciar(UWorld* W)
     }
     Obter<USkyAtmosphereComponent>(W);
     auto* Nuvem=Obter<UVolumetricCloudComponent>(W);
-    Nuvem->SetLayerBottomAltitude(1.7f);Nuvem->SetLayerHeight(3.8f);
+    if(Novo)if(auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst")))Nuvem->SetMaterial(Material);
+    Nuvem->SetLayerBottomAltitude(Novo?1.13f:1.7f);Nuvem->SetLayerHeight(3.8f);
     Nuvem->SetViewSampleCountScale(Alto?.55f:.19f);Nuvem->SetShadowViewSampleCountScale(.15f);
     Nuvem->SetTracingMaxDistance(45.f);
     auto* Luz=Obter<USkyLightComponent>(W);
     Luz->SetMobility(EComponentMobility::Movable);Luz->SetRealTimeCaptureEnabled(false);
-    Luz->SetIntensity(Novo?1.48f:1.15f);Luz->RecaptureSky();
+    Luz->SetIntensity(Novo?1.29f:1.15f);Luz->RecaptureSky();
     auto* Poeira=Obter<UExponentialHeightFogComponent>(W);
-    Poeira->SetFogDensity(Novo?.014f:.009f);Poeira->SetFogHeightFalloff(Novo?.039f:.21f);
+    Poeira->SetFogDensity(Novo?.009f:.009f);Poeira->SetFogHeightFalloff(Novo?.039f:.21f);
     Poeira->SetStartDistance(3100.f);Poeira->SetFogInscatteringColor(Novo?FLinearColor(.34f,.55f,.77f):FLinearColor(.55f,.46f,.31f));
     auto* V=W->SpawnActor<APostProcessVolume>();V->bUnbound=true;V->Priority=70;
     auto& PP=V->Settings;
@@ -100,10 +101,10 @@ void Iniciar(UWorld* W)
         PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.088f;
         PP.bOverride_SceneFringeIntensity=true;PP.SceneFringeIntensity=0;
         PP.bOverride_AmbientOcclusionIntensity=true;PP.AmbientOcclusionIntensity=.66f;
-        PP.bOverride_ColorContrast=true;PP.ColorContrast=FVector4(1.02,1.015,1.01,1.0);
+        PP.bOverride_ColorContrast=true;PP.ColorContrast=FVector4(1.047,1.043,1.036,1.0);
         PP.ColorGain=FVector4(1.06,1.018,.968,1.);
         PP.AutoExposureBias=.075f;
-        PP.ColorSaturation=FVector4(1.02,1.06,1.08,1.);
+        PP.ColorSaturation=FVector4(1.045,1.1,1.27,1.03);
     }
     PP.DynamicGlobalIlluminationMethod=(Novo?Estado.Preset>0:Alto)?EDynamicGlobalIlluminationMethod::Lumen:EDynamicGlobalIlluminationMethod::None;
     UE_LOG(LogTemp,Display,TEXT("CR_AMBIENTE hora=%.2f nuvem=%s sol=%s"),Hora,*Nuvem->GetName(),*Sol->GetName());
@@ -133,7 +134,12 @@ void Nivel(ULevel* L,UWorld* W)
                     C->UpdateDensityScaling();
                     UE_LOG(LogTemp,Display,TEXT("E5 capim nivel=%d alcance=%d densidade=%.2f"),Q,Alcance[Q],Densidade[Q]);
                 }
-                if(Tipo.EndsWith(TEXT("_Moita")))C->SetCullDistances(8100,11100);
+                if(Tipo.EndsWith(TEXT("_Moita")))C->SetCullDistances(5800+Q*1300,8600+Q*1300);
+                if(Tipo.EndsWith(TEXT("_Palma"))||Tipo.EndsWith(TEXT("_Umbu"))||Tipo.EndsWith(TEXT("_Juazeiro"))||Tipo.EndsWith(TEXT("_Algaroba")))
+                {
+                    C->SetCullDistances(18500+Q*4700,24000+Q*6100);
+                    C->SetWorldPositionOffsetDisableDistance(4000+Q*1600);
+                }
             }
         }
         if(A->ActorHasTag(TEXT("DetalhesCR")))
@@ -176,9 +182,9 @@ void Atualizar(UWorld* W)
 #if WITH_EDITOR
         if(FParse::Param(FCommandLine::Get(),TEXT("E5Entardecer")))T=1;
 #endif
-        const double Baixo=FMath::Pow(FMath::Abs(2*T-1),2.);
-        const float Quente=float(Baixo*(.58+.42*T));
-        Sol->SetWorldRotation(FRotator(-70+49*Baixo,-152+139*T,0));
+        const double Baixo=(.80+.2*T);
+        const float Quente=float(Baixo*(.84+.16*T));
+        Sol->SetWorldRotation(FRotator(-70+49*Baixo,-63+44*T,0));
         Sol->SetIntensity(9.6f-2.4f*Quente);
         Sol->SetLightColor(FLinearColor(1,.96f-.32f*Quente,.884f-.49f*Quente));
         E->ProxLuz=W->GetTimeSeconds()+.67;
@@ -241,7 +247,11 @@ void Atualizar(UWorld* W)
                     if(W->GetNetMode()==NM_Standalone && !I->IsPlayerControlled())
                     {
                         C->SetComponentTickInterval(Distante?(Novo?.24f:.1f):0.f);
-                        if(Novo && C==I->GetMesh())C->SetForcedLOD(Distante?3:0);
+                        if(Novo && C==I->GetMesh())
+                        {
+                            int LOD=Distante?3:D2>FMath::Square(1900.)?2:0;
+                            if(C->GetForcedLOD()!=LOD)C->SetForcedLOD(LOD);
+                        }
                         C->VisibilityBasedAnimTickOption=(NaTela||D2<FMath::Square(3400.))?
                             EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickMontagesWhenNotRendered;
                     }

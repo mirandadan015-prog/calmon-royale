@@ -100,6 +100,19 @@ static void Aplicar(UWorld* Mundo)
         auto Real=[](const TCHAR* Nome,float V){if(auto* C=IConsoleManager::Get().FindConsoleVariable(Nome))C->Set(V,ECVF_SetByGameOverride);};
         const bool GI=Preset>0;
         Valor(TEXT("r.ScreenPercentage"),Resol[Preset]);
+        Valor(TEXT("r.OneFrameThreadLag"),1);
+        // As consultas ao solo para os pés ficam no LOD próximo.
+        Valor(TEXT("a.AnimNode.ControlRig.LODThreshold"),Alto?1:0);
+        Valor(TEXT("a.URO.Enable"),1);
+        Valor(TEXT("a.ParallelAnimEvaluation"),1);
+        Valor(TEXT("a.ParallelAnimUpdate"),1);
+        Valor(TEXT("a.ParallelAnimInterpolation"),1);
+        Valor(TEXT("r.Shadow.Virtual.SMRT.AdaptiveRayCount"),1);
+        Valor(TEXT("r.VSync"),0);
+        Valor(TEXT("r.MeshDrawCommands.DynamicInstancing"),1);
+        Valor(TEXT("r.Shadow.Virtual.Cache"),1);
+        Valor(TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"),Alto?1:0);
+
         Valor(TEXT("r.Streaming.PoolSize"),Pool[Preset]);
         Valor(TEXT("r.Streaming.MaxEffectiveScreenSize"),GI?1600:1024);
         Valor(TEXT("r.Streaming.MipBias"),GI?0:1);

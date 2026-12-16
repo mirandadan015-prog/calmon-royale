@@ -238,6 +238,42 @@ Conversão usada (a mesma do `DA_CR_Pontos`):
 4. Prints `E5_Posicoes_Mapa.png` do mapa novo, e uma linha no relatório com a tabela acima.
 5. Faça um commit próprio no GitHub.
 
+## Meta visual do usuário (vale para as Fases 6 a 8 e para revisar 2 a 5)
+
+Imagem: `CalmonRoyale_Fontes\Etapa5\Conceito_Visual_Alvo.png`. É a referência de **como o usuário quer que o jogo fique**. Compare cada print com ela e chegue o mais perto possível dentro das metas de FPS.
+
+**Ignore da imagem** (são do jogo antigo): a posição do Casarão no mapa (vale a da Fase 8.6), os painéis coloridos no chão da Praça (vale o piso novo da Fase 0) e o Vaqueiro repetido.
+
+**O que copiar da imagem:**
+1. **Luz de fim de tarde dourada.**
+   - Sol baixo e quente, com sombras longas e suaves e contraste alto entre a luz e a sombra.
+   - Céu azul saturado com nuvens cúmulo volumétricas.
+   - Serras verdes e cheias de árvores ao fundo, com névoa leve.
+   - Esse deve ser o horário de início da partida ou o mais usado no ciclo de luz.
+2. **Superfícies.**
+   - Reboco com manchas, desgaste e sujeira escorrida.
+   - Telha cerâmica laranja com variação de tom.
+   - Calçadas e praças de bloquete ou paralelepípedo com juntas visíveis.
+   - Quinas e molduras chanfradas que pegam luz.
+3. **Vegetação cheia.**
+   - Árvores de copa arredondada e densa (estilo oiti ou ficus), com folhas que filtram a luz.
+   - Coqueiros detalhados.
+   - **Canteiros de flores vermelhas, laranjas e amarelas** na frente da Igreja, do Casarão e nas praças.
+   - Nada de copas low-poly facetadas.
+4. **Personagens.**
+   - Rosto definido, com barba e pele com volume e textura.
+   - Roupa com trama visível (xadrez e tecido do moletom).
+   - Tênis detalhado.
+   - No Guarda-Roupa: fundo escuro em degradê, luz de recorte (rim light) e personagem em pé sobre um disco iluminado.
+5. **Mapa (M) com estilo de mapa de satélite pintado.**
+   - Copas de árvore em massas verdes, curvas de nível leves, ruas em bege e casas com telhado laranja visto de cima.
+   - Mantenha os rótulos, a rota do avião, a zona e o pouso como estão.
+6. **Interface.**
+   - Painéis azul-escuros com detalhes dourados, como o título "CALMON ROYALE" e o botão "Equipar" com borda dourada.
+   - Banner do local com fundo escuro.
+
+**Quando terminar:** faça prints na mesma composição da imagem (mapa, Igreja, Casarão, Praça com o personagem e Guarda-Roupa). Monte `CalmonRoyale_Fontes\Prints\E5_Comparacao_Conceito.png` com o conceito em cima e o jogo embaixo. Anote no relatório o que ficou igual, o que ficou diferente e por quê (por exemplo, o limite de FPS).
+
 ## Fase 9 — Publicar no GitHub (repositório privado já configurado)
 
 Repositório local: `E:\CalmonRoyale_GitHub`. Remoto: `origin`, branch `main`. Ele já usa Git LFS e o login já está salvo no Windows. É uma **cópia separada** do projeto: não transforme `E:\UnrealProjetos` em repositório git.

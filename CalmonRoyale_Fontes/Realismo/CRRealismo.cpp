@@ -95,6 +95,17 @@ void Texturas()
 struct FEnsaio
 {
     FString Parte,Rotulo;
+    double Trecho=0;
+    uint64 Primeiro=0;
+    FCRCirculo AntDe,AntPara;
+    double AntInicio=0,AntFim=0;
+    void Registrar(const TCHAR* S,int32 Vivos)
+    {
+        const double Agora=FPlatformTime::Seconds();
+        FRHIMemoryStats M;RHIGetMemoryStats(M);
+        if(Trecho>0)UE_LOG(LogTemp,Display,TEXT("E5 trecho %s vivos=%d fps=%.2f MiB=%.1f"),S,Vivos,(GFrameCounter-Primeiro)/(Agora-Trecho),M.UsedLocal/1048576.);
+        Trecho=Agora;Primeiro=GFrameCounter;TRACE_BOOKMARK(TEXT("Calmon %s"),S);
+    }
     double Pior=0,Ultimo=0;
     TArray<double> Tempos;
     void Quadro()
@@ -342,6 +353,7 @@ struct FEnsaio
             if(Passo==3&&Agora-Anterior>1.2)return Fim(F->Vivos==1,TEXT("Rodada sem imunidade ou eliminacoes forcadas"));
             return true;
         }
+        if(Jogo&&F&&F->Fase==ECRFase::Fim&&Passo<21)return Fim(false,TEXT("Fim fora da sequência de teste"));
         if(!F||!P||!PC->PlayerState||!F->Config) return true;
         auto* V=P->FindComponentByClass<UCRVooComponent>();
         auto* H=P->FindComponentByClass<ULyraHealthComponent>();
@@ -572,6 +584,11 @@ struct FEnsaio
         if(Passo==1 && V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.15)
         {
             Vida=H->GetHealth();
+            if(FParse::Param(FCommandLine::Get(),TEXT("CRPerfil5")))
+            {
+                PC->ConsoleCommand(TEXT("stat unit"));PC->ConsoleCommand(TEXT("stat gpu"));PC->ConsoleCommand(TEXT("stat RHI"));
+                Registrar(TEXT("Inicio"),F->Vivos);
+            }
             Foto(TEXT("01_Aviao")); ++Passo;
         }
         else if(Pontos&&Passo==2&&Prova==0&&F->Painel&&Desde>.44)
@@ -589,6 +606,7 @@ struct FEnsaio
         }
         else if(Passo==2 && (!Pontos||Prova==3)&& V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.31)
         {
+            if(Trecho)Registrar(TEXT("Aviao"),F->Vivos);
             V->ServerSalto(false); ++Passo; Anterior=Agora;
         }
         else if(Passo==3 && V->Estado==ECRVoo::Livre && Desde>1.3)
@@ -630,6 +648,7 @@ struct FEnsaio
         }
         else if(Passo==9 && Desde>6)
         {
+            if(Trecho)Registrar(TEXT("SaltoPousoPraca"),F->Vivos);
             Foto(TEXT("05_Centro")); ++Passo;
         }
         else if(Passo==10 && Desde>1.5)
@@ -665,11 +684,54 @@ struct FEnsaio
             auto Tamanho=W->GetGameViewport()->Viewport->GetSizeXY();
             UE_LOG(LogTemp,Display,TEXT("CR_R2 MEDIDA %s %dx%d frames=%lld segundos=%.2f fps=%.2f picoMiB=%.1f orcamentoMiB=%.1f pool=%d tela=%.1f vivos=%d centro=%s"),
                 *Parte,Tamanho.X,Tamanho.Y,(long long)(GFrameCounter-Frame),Agora-Inicio,(GFrameCounter-Frame)/(Agora-Inicio),Pico/1048576.,Mem.BudgetLocal/1048576.,Pool?Pool->GetInt():-1,Percent?Percent->GetFloat():-1.f,F->Vivos,*P->GetActorLocation().ToCompactString());
-            PC->ConsoleCommand(TEXT("stat RHI")); Anterior=Agora; ++Passo;
+            if(!Trecho){PC->ConsoleCommand(TEXT("stat RHI"));}
+            Anterior=Agora; ++Passo;
         }
         else if(Passo==12 && Desde>1)
         {
             Foto(TEXT("06_RHI")); ++Passo;
+            if(Trecho && Z)
+            {
+                Registrar(TEXT("Praca"),F->Vivos);
+                P->SetActorLocation(UCRPontos::Dados()->Origem(2)+FVector(0,-270,128),false,nullptr,ETeleportType::TeleportPhysics);
+                PC->SetControlRotation(FRotator(-9,95,0));Passo=41;Anterior=Agora;
+            }
+        }
+        else if(Passo==41&&Desde>4)
+        {
+            Registrar(TEXT("Casarao"),F->Vivos);Foto(TEXT("Interior"));
+            P->SetActorLocation(UCRPontos::Dados()->Origem(5)+FVector(1100,2450,113),false,nullptr,ETeleportType::TeleportPhysics);
+            PC->SetControlRotation(FRotator(-10,-111,0));
+            AntDe=Z->De;AntPara=Z->Para;AntInicio=Z->Inicio;AntFim=Z->Fim;
+            Z->De.Centro=Z->Para.Centro=FVector2D(P->GetActorLocation());Z->De.Raio=Z->Para.Raio=2500;
+            Z->Inicio=Z->Agora()+120;Z->Fim=Z->Inicio+20;
+            ++Passo;Anterior=Agora;
+        }
+        else if(Passo==42&&Desde>4)
+        {
+            Registrar(TEXT("Final30"),F->Vivos);Foto(TEXT("Final30"));
+            Z->De=AntDe;Z->Para=AntPara;Z->Inicio=AntInicio;Z->Fim=AntFim;
+            PC->ConsoleCommand(TEXT("stat unit"));PC->ConsoleCommand(TEXT("stat gpu"));++Passo;Anterior=Agora;
+        }
+        else if(Passo==43&&Desde>1)
+        {
+            PC->ConsoleCommand(TEXT("viewmode shadercomplexity"));++Passo;Anterior=Agora;
+        }
+        else if(Passo==44&&Desde>2)
+        {
+            Foto(TEXT("Complexidade"));++Passo;Anterior=Agora;
+        }
+        else if(Passo==45&&Desde>1)
+        {
+            PC->ConsoleCommand(TEXT("viewmode quadoverdraw"));++Passo;Anterior=Agora;
+        }
+        else if(Passo==46&&Desde>2)
+        {
+            Foto(TEXT("Sobreposicao"));++Passo;Anterior=Agora;
+        }
+        else if(Passo==47&&Desde>1)
+        {
+            PC->ConsoleCommand(TEXT("viewmode lit"));Passo=13;Anterior=Agora;
         }
         else if(Passo==13 && Desde>1)
         {
@@ -746,19 +808,36 @@ struct FEnsaio
             Repeticoes=0;Tentados.Reset();
             UE_LOG(LogTemp,Display,TEXT("CR_R2 coleta id=%d armas=%d kits=%d"),Id,B->Armas(),B->Kits);
             Foto(Passo==14?TEXT("07_Coleta"):TEXT("08_Kit")); ++Passo;
+            if(Pontos&&Passo==16)
+            {
+                // Desacopla a prova de dano da disputa pelo item. Usa terreno com piso e sem bot próximo.
+                for(int I=0;I<8;++I)
+                {
+                    FVector XY=FRotator(0,45*I,0).Vector()*63100.;
+                    bool Livre=true;
+                    for(const auto& J:F->Lista)if(J.Estado&&J.Estado->IsABot()&&J.Estado->GetPawn()&&
+                        FVector::DistSquared2D(J.Estado->GetPawn()->GetActorLocation(),XY)<FMath::Square(12800.))Livre=false;
+                    FHitResult Hit;
+                    if(Livre && W->LineTraceSingleByObjectType(Hit,XY+FVector(0,0,12000),XY-FVector(0,0,300),FCollisionObjectQueryParams(ECC_WorldStatic))&&Hit.ImpactPoint.Z<30)
+                    {
+                        P->SetActorLocation(Hit.ImpactPoint+FVector(0,0,111),false,nullptr,ETeleportType::TeleportPhysics);break;
+                    }
+                }
+            }
         }
         else if(Passo==16 && Desde>2 && Z && F->Fase==ECRFase::Combate)
         {
             Vida=H->GetHealth();
             Z->De=Z->Atual(); Z->Para.Centro=FVector2D(6000,0)+FVector2D(P->GetActorLocation());
             Z->Para.Raio=4700; Z->Inicio=Z->Agora(); Z->Fim=Z->Inicio+4;
+            UE_LOG(LogTemp,Display,TEXT("E5 teste zona etapa=%d vida=%.1f"),Z->Etapa,Vida);
             ++Passo;
         }
         else if(Passo==17 && Z && Z->Atual().Raio<=4701 && H->GetHealth()<Vida)
         {
             UE_LOG(LogTemp,Display,TEXT("CR_R2 zona %.1f para %.1f"),Vida,H->GetHealth());
             Foto(TEXT("09_Zona"));
-            Z->Para.Centro=FVector2D(P->GetActorLocation());
+            Z->De.Centro=Z->Para.Centro=FVector2D(P->GetActorLocation());
             ++Passo;
         }
         else if(Passo==18 && Desde>1.6)
