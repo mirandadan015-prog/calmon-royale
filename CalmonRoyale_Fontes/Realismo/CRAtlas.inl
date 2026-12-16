@@ -29,7 +29,7 @@ void UCRPainel::AbrirMapa(bool Mostrar)
 void UCRPainel::Marcar(FVector2D UV)
 {
     if(UV.GetAbsMax()>1.)return;
-    Alvo=UV*75000.;Marcado=true;
+    Alvo=UV*100000.;Marcado=true;
     UE_LOG(LogTemp,Display,TEXT("CR_E4 marcou %s"),*Alvo.ToString());
 }
 void UCRPainel::LerTeclas()
@@ -91,7 +91,7 @@ void UCRPainel::Navegar(const UCRFluxoPartidaComponent& F)
                 const FRotator Y(0,R,0);
                 B+=(Y.Vector()*(Aberta?100.*C->VelocidadeHorizontal:850.+Frente*800)+FRotationMatrix(Y).GetUnitAxis(EAxis::Y)*(Aberta?0.:Giro*1200))*Dt;
                 B.Z-=Vel*Dt;
-                B.X=FMath::Clamp(B.X,-74700.,74700.);B.Y=FMath::Clamp(B.Y,-74700.,74700.);
+                B.X=FMath::Clamp(B.X,-99700.,99700.);B.Y=FMath::Clamp(B.Y,-99700.,99700.);
             }
             Pouso=FVector2D(B);
             if(!Rep)
@@ -148,7 +148,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     const bool M=Aberto;
     const double R=M?FMath::Min(H*.418,W*.393):FMath::Clamp(H*.105,73.,121.);
     D Centro=M?D(W*.427,H*.507):D(R+28,R+26);
-    const double Zoom=R/(M?75000.:Voo?49000.:22500.);
+    const double Zoom=R/(M?100000.:Voo?49000.:22500.);
     const double Ang=M?0.:Grau;
     auto Projetar=[&](D A){return Centro+((M?A:A-Eu)*Zoom).GetRotated(-Ang);};
     auto Dentro=[&](D A){return M?(A-Centro).GetAbsMax()<=R+.01:(A-Centro).Size()<=R;};
@@ -158,13 +158,13 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         Ret(D(0,0),Size,Cor(.005f,.013f,.024f,.94f));
         Ret(Centro-D(R+4,R+4),D(2*R+8,2*R+8),Cor(.16f,.37f,.34f));
         Txt(TEXT("M I G U E L    C A L M O N     /     B A"),D(Centro.X,H*.043),16,Agua);
-        Txt(TEXT("OpenStreetMap © colaboradores    •    1,5 km × 1,5 km"),D(Centro.X,H*.959),10,Branco);
+        Txt(TEXT("OpenStreetMap © colaboradores    •    2 km × 2 km"),D(Centro.X,H*.959),10,Branco);
     }
     ++Layer;
     TArray<FSlateVertex> Vs;TArray<SlateIndex> Is;
     auto Add=[&](D A)
     {
-        D UV=(M?A/Zoom:A.GetRotated(Ang)/Zoom+Eu)/150000.+D(.5,.5);
+        D UV=(M?A/Zoom:A.GetRotated(Ang)/Zoom+Eu)/200000.+D(.5,.5);
         Vs.Add(FSlateVertex::Make(G.GetAccumulatedRenderTransform(),FVector2f(A+Centro),FVector2f(UV),FColor::White));
     };
     Add(D(0,0));int Seg=M?4:72;
@@ -198,11 +198,11 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
             Linha(Centro+D(-R,N),Centro+D(R,N),Cor(.95f,.96f,.82f,.16f),1);
             Linha(Centro+D(N,-R),Centro+D(N,R),Cor(.95f,.96f,.82f,.16f),1);
         }
-        Txt(TEXT("R. Otonio V. Velozo"),Projetar(D(-7300,-22400)),9,Branco);
-        Txt(TEXT("R. Benjamin Constant"),Projetar(D(-7800,30500)),9,Branco);
-        Txt(TEXT("R. Secunda Rosa Santos"),Projetar(D(-35400,41600)),9,Branco);
-        Txt(TEXT("R. da Saudade"),Projetar(D(-34900,52000)),9,Branco);
-        Txt(TEXT("R. Serafim Barreto"),Projetar(D(40700,7700)),9,Branco);
+        Txt(TEXT("R. Otonio V. Velozo"),Projetar(D(-51300,-57400)),9,Branco);
+        Txt(TEXT("R. Benjamin Constant"),Projetar(D(-56100,-300)),9,Branco);
+        Txt(TEXT("R. Secunda Rosa Santos"),Projetar(D(-79900,6600)),9,Branco);
+        Txt(TEXT("R. da Saudade"),Projetar(D(-78900,17000)),9,Branco);
+        Txt(TEXT("R. Serafim Barreto"),Projetar(D(8500,-29200)),9,Branco);
     }
     if(IsValid(Z)&&Z->Etapa>=0)
     {
@@ -221,6 +221,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         auto Av=Projetar(D(V->Aviao->GetActorLocation()));
         if(Dentro(Av))Circ(Av,11,Amarelo,3);
     }
+    TArray<D,TInlineAllocator<12>> Rotulos;
     for(int I=0;I<Carta->Lugares.Num();++I)
     {
         auto A=Projetar(D(Carta->Origem(I)));if(!Dentro(A))continue;
@@ -229,6 +230,13 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         FString Nome=Carta->Lugares[I].Nome;
         if(M && Carta->Lugares[I].Confianca.Equals(TEXT("A confirmar"),ESearchCase::IgnoreCase))Nome+=TEXT(" *");
         auto T=A+D(0,M?(I==6?-42:-24):Delta.Y>0?24:-24);
+        if(M)
+        {
+            const D Offset[]={D(0,-22),D(35,-21),D(-18,27),D(71,3),D(0,24),D(-6,23),D(0,-39)};
+            if(I<UE_ARRAY_COUNT(Offset))T=A+Offset[I];
+            if(I==3||I==6)Linha(A,T,Amarelo,1.f);
+            Rotulos.Add(T);if(I==6)Rotulos.Add(T+D(0,20));
+        }
         if(!M){if((T-Centro).Size()<27)T.Y=Centro.Y+(T.Y<Centro.Y?-30:30);T.X=FMath::Clamp(T.X,Centro.X-R*.56,Centro.X+R*.56);T.Y=FMath::Clamp(T.Y,Centro.Y-R*.75,Centro.Y+R*.75);}
         Txt(Nome,T,M?14:9,Branco,true);
         if(M&&I==6)Txt(TEXT("Praça Genésio César"),T+D(0,20),10,Amarelo,true);
@@ -239,7 +247,16 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         if(!M&&!Dentro(A))A=Centro+(A-Centro).GetSafeNormal()*(R-9.);
         Circ(A,10,Noite,6);Circ(A,9,C,3.2f);
         Linha(A-D(4,0),A+D(4,0),C,2.5f);Linha(A-D(0,4),A+D(0,4),C,2.5f);
-        if(M)Txt(Nome,A+D(0,23),10,C,true);
+        if(M)
+        {
+            for(double Dy:{23.,-25.,51.,-52.,81.,-81.,110.,-110.})
+            {
+                D Q(FMath::Clamp(A.X,Centro.X-R+42.,Centro.X+R-42.),A.Y+Dy);
+                if(FMath::Abs(Q.Y-Centro.Y)>R-14.)continue;
+                if(Rotulos.ContainsByPredicate([&](D L){return FMath::Abs(L.X-Q.X)<128. && FMath::Abs(L.Y-Q.Y)<24.;}))continue;
+                Txt(Nome,Q,10,C,true);Rotulos.Add(Q);break;
+            }
+        }
     };
     if(Voo)Pino(Pouso,Agua,TEXT("POUSO"));
     if(Marcado)Pino(Alvo,Amarelo,TEXT("DESTINO"));

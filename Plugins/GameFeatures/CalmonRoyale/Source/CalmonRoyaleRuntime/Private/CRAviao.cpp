@@ -102,7 +102,7 @@ void ACRAviao::Iniciar(const UCRConfigPartida& Config)
     Partida=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if(UCRPontos::Ativo(GetWorld()))
     {
-        Inicio.X*=.775; Inicio.Y*=.775; Fim.X*=.775;Fim.Y*=.775;
+        Inicio.X*=1.04; Inicio.Y*=1.04; Fim.X*=1.04;Fim.Y*=1.04;
     }
     Duracao=FVector::Distance(Inicio,Fim)/(100*FMath::Max(1.f,Config.VelocidadeAviao));
     SetActorLocationAndRotation(Inicio,(Fim-Inicio).Rotation());

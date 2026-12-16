@@ -109,6 +109,10 @@ static void Aplicar(UWorld* Mundo)
         Valor(TEXT("a.ParallelAnimInterpolation"),1);
         Valor(TEXT("r.Shadow.Virtual.SMRT.AdaptiveRayCount"),1);
         Valor(TEXT("r.VSync"),0);
+        Valor(TEXT("rhi.SyncInterval"),0);
+        Valor(TEXT("r.RDG.ParallelExecute"),1);
+        Valor(TEXT("r.AllowOcclusionQueries"),1);
+        Valor(TEXT("r.Lumen.ScreenProbeGather.SpatialFilterNumPasses"),Alto?3:1);
         Valor(TEXT("r.MeshDrawCommands.DynamicInstancing"),1);
         Valor(TEXT("r.Shadow.Virtual.Cache"),1);
         Valor(TEXT("r.Shadow.Virtual.NonNanite.IncludeInCoarsePages"),Alto?1:0);
@@ -237,9 +241,9 @@ void UCRFluxoPartidaComponent::BeginPlay()
         Config->Participantes=Config->ParticipantesPIE=30;
         Config->AlturaAviao=430;Config->VelocidadeAviao=54;
         Config->VelocidadeVertical=7.5f;Config->VelocidadeHorizontal=12;
-        Config->TempoSaguao=17;Config->PontoSaguao=FVector(18150,11900,118);
-        Config->RaioInicialMetros=1062;
-        Config->FasesZona={{82,66,590,2},{58,54,363,4},{45,49,207,6},{32,41,95,8},{20,29,35,11},{12,19,0,17}};
+        Config->TempoSaguao=17;Config->PontoSaguao=FVector(-25850,-23100,118);
+        Config->RaioInicialMetros=1416;
+        Config->FasesZona={{82,66,785,2},{58,54,490,4},{45,49,276,6},{32,41,123,8},{20,29,47,11},{12,19,0,17}};
         Config->BuscaMinima=14;Config->BuscaMaxima=38;Config->DistanciaBuscaMetros=184;
     }
     Capacidade=FMath::Clamp(GetWorld()->WorldType==EWorldType::PIE?Config->ParticipantesPIE:Config->Participantes,2,200);

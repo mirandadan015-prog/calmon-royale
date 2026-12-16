@@ -52,7 +52,7 @@ def quiosque(x,y,r,grande=False):
     block(x,y,.14,1.34*r,1.34*r,.24)
     for i in range(8):
         a=i*45
-        p=add((x,y),rot(r*.79,0,a))
+        p=add((x,y),rot(r*.79,0,a+22.5))
         pole(*p,.225,h,.125,wood);block(*p,1.58,.21,.21,2.85)
         A=(*add((x,y),rot(r,0,a)),h+.18)
         B=(*add((x,y),rot(r,0,a+45)),h+.18)
@@ -177,6 +177,11 @@ for i,(mat,w,ps) in enumerate(vias_novas):
         x,y=mul(add(a,b),.5);ang=degrees(atan2(b[1]-a[1],b[0]-a[0]))
         box(x,y,.017+(i%65)*.00038,dist(a,b)+w*.36,w,.049,mat,ang)
 for x,y,w,h in [(110,287,41,30),(352,197,29,18)]:box(x,y,.036,w,h,.049,'Pedra')
+if fase==86:
+    # Afastar fiação dos eixos das fachadas, preservando calçadas.
+    fonte=(out/'Cidade.py').read_text(encoding='utf8')
+    trecho=fonte[fonte.index('def ruas():'):fonte.index("if sys.argv[1]=='3':")]
+    exec(trecho.replace('if l<29:continue', 'if l<29 or LineString([a,b]).distance(Point(1085,1111))<38 or LineString([a,b]).distance(Point(213,108))<38:continue'))
 ruas()
 save(fase,nomes)
 for c in centros:c.extend([-90-delta[0],550+delta[1]])

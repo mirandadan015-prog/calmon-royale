@@ -192,7 +192,7 @@ void UCRVooComponent::Descer(float Dt)
     if (!bAberto) V+=FRotationMatrix(Rot).GetUnitAxis(EAxis::Y)*Curva*1500*M->AirControl;
     V.Z=-Queda;
     FVector B=A+V*Dt;
-    const double Limite=UCRPontos::Ativo(GetWorld())?74700.:98400.;
+    const double Limite=UCRPontos::Ativo(GetWorld())?99700.:98400.;
     B.X=FMath::Clamp(B.X,-Limite,Limite);
     B.Y=FMath::Clamp(B.Y,-Limite,Limite);
     if (bPiso && Altura<=Queda*Dt+3)

@@ -105,7 +105,7 @@ void ACRZona::Iniciar(UCRConfigPartida* Config)
     if (!HasAuthority() || !Config || Config->FasesZona.IsEmpty() || !Territorio) return;
     Dados=Config;
     Sorteio.GenerateNewSeed();
-    Para.Raio=FMath::Max(UCRPontos::Ativo(GetWorld())?106200.f:142600.f,Dados->RaioInicialMetros*100);
+    Para.Raio=FMath::Max(UCRPontos::Ativo(GetWorld())?141600.f:142600.f,Dados->RaioInicialMetros*100);
     ProximoDano=Agora()+1;
     Proxima();
 }

@@ -585,7 +585,7 @@ struct FEnsaio
             auto* Nave=V->Aviao.Get();
             ACRAviao::Rota(0,0,F->Config->AlturaAviao*100,Nave->Inicio,Nave->Fim);
             Nave->Duracao=1860.f/F->Config->VelocidadeAviao;
-            if(Pontos){Nave->Inicio.X=-71500;Nave->Fim.X=71500;Nave->Duracao=1430.f/F->Config->VelocidadeAviao;PC->SetControlRotation(FRotator(0,0,0));}
+            if(Pontos){Nave->Inicio.X=-96400;Nave->Fim.X=96400;Nave->Inicio.Y=Nave->Fim.Y=-6300;Nave->Duracao=1928.f/F->Config->VelocidadeAviao;PC->SetControlRotation(FRotator(0,0,0));}
             V->Rumo=0;
         }
         if(Passo==1 && V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.15)
@@ -604,7 +604,7 @@ struct FEnsaio
         }
         else if(Pontos&&Passo==2&&Prova==1&&Desde>.53)
         {
-            F->Painel->Marcar(FVector2D(.15,.39));Foto(TEXT("01_Mapa"));++Prova;
+            F->Painel->Marcar(FVector2D(.356,.26));Foto(TEXT("01_Mapa"));++Prova;
         }
         else if(Pontos&&Passo==2&&Prova==2&&Desde>.57)
         {
@@ -643,7 +643,7 @@ struct FEnsaio
         else if(Passo==8 && Desde>2)
         {
             FHitResult Hit;
-            const FVector Base=Pontos?FVector(12100,31150,0):FVector(1250,-1750,0);
+            const FVector Base=Pontos?UCRPontos::Dados()->Origem(5)+FVector(1100,2450,0):FVector(1250,-1750,0);
             if(!W->LineTraceSingleByObjectType(Hit,Base+FVector(0,0,30000),Base-FVector(0,0,100000),FCollisionObjectQueryParams(ECC_WorldStatic))) return true;
             UE_LOG(LogTemp,Display,TEXT("CR_R2 piso %s %s"),*GetNameSafe(Hit.GetActor()),*Hit.ImpactPoint.ToCompactString());
             P->SetActorLocation(Hit.ImpactPoint+FVector(0,0,112),false,nullptr,ETeleportType::TeleportPhysics);
@@ -685,6 +685,7 @@ struct FEnsaio
                 Tempos.Sort();
                 UE_LOG(LogTemp,Display,TEXT("E5 quadros=%d minimo=%.2f p1=%.2f"),Tempos.Num(),1./Pior,1./Tempos[int(.99*(Tempos.Num()-1))]);
             }
+            if(Pontos&&GEngine)UE_LOG(LogTemp,Display,TEXT("E5 teto=%.2f"),GEngine->GetMaxTickRate(1.f/60.f));
             if(Pontos)UE_LOG(LogTemp,Display,TEXT("CR_E4 medias jogo=%.3fms render=%.3fms"),GT/FramesTeste,RT/FramesTeste);
             auto* Pool=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"));
             auto* Percent=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));

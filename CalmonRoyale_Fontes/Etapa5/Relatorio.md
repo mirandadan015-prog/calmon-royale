@@ -43,3 +43,23 @@ Modelei três coberturas octogonais com ripas, um mural de borboleta, cinco cant
 O teste de navegação passou nos sete pontos com 3.318 blocos navegáveis, 165 posições de coleta e 117 grupos de instâncias, incluindo o grupo global. A mesma ferramenta passou a carregar a carta e testar a navegação numa única sessão. A verificação de distribuição reserva uma primeira oportunidade de coleta por bairro antes de repetir os demais pontos.
 
 As 15 vistas, os sete pousos controlados e a partida até a vitória passaram. O erro no alvo de teste da Praça Redonda foi de 28 cm. O Médio marcou 52,09 FPS de média e 14,37 de mínimo. A inspeção apontou um pilar na frente da borboleta e um poste em frente ao Casarão para corrigir na geração seguinte.
+
+## Fase 8.6 • Posições confirmadas
+
+O mapa agora mede 2 × 2 km e tem centro em L 350, N 200. A referência da câmera não foi usada como centro de prédio. Mantive as coordenadas já aprovadas da Rodoviária. Referências fornecidas pelo usuário e conversão aproximada em metros do roteiro.
+
+| Local | Referência em latitude, longitude | Leste | Norte |
+|---|---|---:|---:|
+| Portal da Cidade | Posição anterior aproximada | 90 | 680 |
+| Igreja Matriz | −11,4248 / −40,59432, câmera a 194° | 123 | 442 |
+| Casarão do Arroz | −11,4340761 / −40,5863778 | 995 | −561 |
+| Rodoviária | −11,42582 / −40,59292, câmera a 25° | 262 | 345 |
+| Cruzeiro | −11,4203536 / −40,5980484 | −278 | 956 |
+| Praça Lauro de Freitas | −11,42639 / −40,59554, câmera a 140° | 20 | 263 |
+| Praça Redonda | −11,4264041 / −40,5982197 | −297 | 287 |
+
+Mudei o grupo do Casarão com as 21 casas, itens, nome e placa. Retirei a indicação provisória. O endereço antigo ficou com vegetação e estrada rural sem rótulo. A ligação nova segue um caminho com 27 nós do OpenStreetMap simplificado até a entrada, com ajuste nos últimos metros e trecho rural inventado após o limite. São cerca de 1,37 km até a frente do prédio. Acrescentei cerca, casas esparsas e caatinga. No primeiro ensaio de dados identifiquei quatro itens da periferia antiga perto ou além do novo limite e dois das novas casas com coordenadas incorretas. Reposicionei os quatro e corrigi os depósitos das casas antes de salvar no Unreal.
+
+Refiz o mapa, a previsão de pouso e os limites. A rota passa perto das bordas, o raio inicial cobre os cantos e os raios seguintes diminuem até zero. Mantive os tempos das seis zonas. Aproximei as cores da serra, suavizei as normais, incluí folhas ao fundo e afastei postes e pilares dos detalhes centrais. O editor registrou 4.810 blocos de navegação, sete pontos válidos, 121 grupos e 169 posições de coleta.
+
+As duas partidas passaram. Os sete pousos de teste da primeira ficaram a até 34 cm do alvo. Corrigi a sobreposição da legenda de pouso com o nome da Praça Lauro e conferi o resultado em E5_Posicoes_Mapa. Depois de ajustar o filtro da iluminação indireta e a sincronização, o Médio deu 48,74 FPS de média e 26,70 de mínimo. O motor informou um teto de 60 FPS durante a sessão.
