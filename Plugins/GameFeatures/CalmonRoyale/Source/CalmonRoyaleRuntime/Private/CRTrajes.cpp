@@ -1,4 +1,7 @@
 #include "CRTrajes.h"
+#include "CRPontos.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -108,7 +111,13 @@ void ACRModelo::Vestir(UCRSkinDefinition* S,USkeletalMeshComponent* Base)
     for(int I=0;I<S->Materiais.Num();I++)
     {
         if(!S->Materiais[I])continue;
-        auto* M=UMaterialInstanceDynamic::Create(S->Materiais[I],this);
+        UMaterialInterface* Fonte=S->Materiais[I].Get();
+        if(UCRPontos::Ativo(GetWorld()))
+        {
+            const FString Nome=I==5?TEXT("MI5_RoupaMetal"):(I==2||I==4)?TEXT("MI5_RoupaCouro"):TEXT("MI5_RoupaTecido");
+            if(auto* Novo=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/CalmonRoyale/Visual/")+Nome+TEXT(".")+Nome)))Fonte=Novo;
+        }
+        auto* M=UMaterialInstanceDynamic::Create(Fonte,this);
         if(S->Cores.IsValidIndex(I))M->SetVectorParameterValue(TEXT("Tinta"),S->Cores[I]);
         Roupa->SetMaterial(I,M);
     }
@@ -401,7 +410,22 @@ void UCRTrajes::Menu(int Modo)
         Previa=W->SpawnActor<ACRModelo>(Centro,FRotator(0,87,0));
         auto* Luz=NewObject<UPointLightComponent>(Camera);
         Luz->SetupAttachment(Camera->GetRootComponent());
-        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(4200.f);
+        if(UCRPontos::Ativo(W))
+        {
+            auto* Forma=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+            auto* Parede=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Arte/Cores/MI_CR_Madeira_305E67.MI_CR_Madeira_305E67"));
+            auto* BaseCor=LoadObject<UMaterialInterface>(nullptr,TEXT("/CalmonRoyale/Visual/MI5_Madeira.MI5_Madeira"));
+            for(int I=0;I<3;I++)
+            {
+                auto* Suporte=NewObject<UStaticMeshComponent>(Camera);Suporte->SetupAttachment(Camera->GetRootComponent());
+                Suporte->SetStaticMesh(Forma);Suporte->SetMaterial(0,I==1?BaseCor:Parede);
+                Suporte->SetWorldScale3D(I==0?FVector(.1,12,7):I==1?FVector(2.61,3.7,.13):FVector(10,12,.1));
+                Suporte->SetRelativeLocation(I==0?FVector(642,0,0):I==1?FVector(436,52,-102.28):FVector(448,0,-115));
+                Suporte->SetCollisionEnabled(ECollisionEnabled::NoCollision);Suporte->SetCastShadow(false);
+                Suporte->SetRelativeRotation(FRotator(2,0,0));Suporte->RegisterComponent();
+            }
+        }
+        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(UCRPontos::Ativo(W)?39500.f:4200.f);
         Luz->SetAttenuationRadius(540);Luz->SetCastShadows(false);Luz->RegisterComponent();
         Ver(Escolha);
         PC->SetViewTarget(Camera);

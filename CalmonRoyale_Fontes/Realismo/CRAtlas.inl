@@ -1,4 +1,5 @@
 #include "CRPontos.h"
+#include "CRTrajes.h"
 #include "CRVoo.h"
 #include "CRConfigPartida.h"
 #include "Character/LyraHealthComponent.h"
@@ -35,6 +36,7 @@ void UCRPainel::LerTeclas()
 {
     auto* PC=GetOwningPlayer();if(!PC||!Partida)return;
     const auto& F=*Partida;
+    if(auto* P=PC->GetPawn().Get())if(auto* Roupas=P->FindComponentByClass<UCRTrajes>();Roupas&&Roupas->MenuAtual)return;
     if(F.Fase==ECRFase::Fim)AbrirMapa(false);
     else if(PC->WasInputKeyJustPressed(EKeys::M))AbrirMapa(!Aberto);
     if(Aberto)
@@ -115,6 +117,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     Layer=Super::NativePaint(Args,G,Culling,Out,Layer,Style,Enabled);
     auto* P=GetOwningPlayerPawn();auto* PC=GetOwningPlayer();
     if(!Carta||!Partida||!P||!PC||!Carta->Carta)return Layer;
+    if(auto* Roupas=P->FindComponentByClass<UCRTrajes>();Roupas&&Roupas->MenuAtual)return Layer;
     using D=FVector2D;
     using Cor=FLinearColor;
     using Draw=FSlateDrawElement;

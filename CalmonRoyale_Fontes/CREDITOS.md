@@ -45,3 +45,6 @@ Texturas procedurais originais do Calmon Royale em Etapa5/Superficies.py. Materi
 
 
 Flora.py e Folhas.py geram as árvores, cactos, folhagem, máscara e vento originais do projeto. Nenhum modelo de vegetação foi baixado.
+
+
+Materiais em Pessoas.py e Rebake.py criados no Blender e no Unreal a partir dos seis personagens originais fornecidos. Sem novos modelos externos. As referências de esqueleto seguem as condições do projeto Lyra.

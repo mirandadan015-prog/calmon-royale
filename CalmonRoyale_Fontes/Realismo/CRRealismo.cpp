@@ -390,7 +390,7 @@ struct FEnsaio
             }
             return true;
         }
-        if(Parte==TEXT("E3_04") && F->Fase==ECRFase::Saguao)
+        if((Parte==TEXT("E3_04")||Parte==TEXT("E4_Roupas")) && F->Fase==ECRFase::Saguao)
         {
             auto* T=P->FindComponentByClass<UCRTrajes>();
             if(!T || !T->Modelo || F->Lista.Num()<30)return true;
@@ -398,6 +398,10 @@ struct FEnsaio
             {
                 if(F->Restante()>12)return true;
                 if(T->Novos<6||T->Catalogo.Num()!=T->Novos+8)return Fim(false,TEXT("Lista incompleta"));
+                TSet<FString> Titulos;
+                for(auto& Peca:T->Catalogo)if(Peca)Titulos.Add(Peca->Nome.ToString());
+                UE_LOG(LogTemp,Display,TEXT("E5 nomes unicos %d"),Titulos.Num());
+                if(Titulos.Num()!=T->Catalogo.Num())return Fim(false,TEXT("Nome duplicado"));
                 F->Limite+=100.f;
                 int Total=0,Base=0;
                 TSet<int> IDs;
