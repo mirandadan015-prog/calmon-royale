@@ -8,3 +8,6 @@ O editor validou os seis nomes, e conferi o banner e o mosaico em imagem. As tr�
 
 ## Fase 1
 Defini escala, cores, superfícies e densidade no GuiaDeArte.md. As 15 imagens do quadro local foram verificadas. Na cópia do Git o guia usa JPG e remete às referências locais para as fotos.
+
+## Fase 2
+Gerei 43 mapas em 2K com campos periódicos de relevo. Fiz mestres para piso, paredes, vegetação rasteira e marcas de uso. Há 15 instâncias e um atlas de marcas aplicadas em superfícies finas. Misturei reboco e terra CC0 da biblioteca anterior com material procedural. Os 245 MB de fontes são reproduzíveis e ficam fora do Git por economia do LFS. O Unreal confirmou os materiais e a montagem das vias, Portal e Praça. O fluxo completo passou com média 52,15 e mínimo 26,21 FPS. As marcas de parede são aplicadas com os prédios na fase seguinte.
