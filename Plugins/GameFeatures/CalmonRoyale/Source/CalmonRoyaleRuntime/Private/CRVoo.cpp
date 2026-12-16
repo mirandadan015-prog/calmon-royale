@@ -53,6 +53,7 @@ void UCRVooComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 void UCRVooComponent::Embarcar(ACRAviao* Rota,UCRConfigPartida* Dados,int32 Cor)
 {
     check(GetOwner()->HasAuthority());
+    SetComponentTickInterval(0.f);
     DadosVoo=Dados;
     Indice=Cor;
     Aviao=Rota;

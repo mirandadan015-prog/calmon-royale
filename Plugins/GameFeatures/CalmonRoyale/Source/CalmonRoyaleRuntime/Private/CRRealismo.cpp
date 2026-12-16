@@ -94,7 +94,15 @@ void Texturas()
 
 struct FEnsaio
 {
-    FString Parte;
+    FString Parte,Rotulo;
+    double Pior=0,Ultimo=0;
+    TArray<double> Tempos;
+    void Quadro()
+    {
+        double Agora=FPlatformTime::Seconds();
+        if(Passo==11&&Ultimo>0){Pior=FMath::Max(Pior,Agora-Ultimo);Tempos.Add(Agora-Ultimo);}
+        Ultimo=Agora;
+    }
     int Passo=0;
     int Prova=0;
     TWeakObjectPtr<ACameraActor> Olho;
@@ -118,7 +126,7 @@ struct FEnsaio
     }
     void Foto(const TCHAR* Nome)
     {
-        FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Parte+TEXT("_")+Nome+TEXT(".png")));
+        FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/((Rotulo.IsEmpty()?Parte:Rotulo)+TEXT("_")+Nome+TEXT(".png")));
         bool Salvo=false;
         for(const auto& C:GEngine->GetWorldContexts())
         {
@@ -210,6 +218,13 @@ struct FEnsaio
         if (!T0)
         {
             UWorld* M=GEditor->GetEditorWorldContext().World();
+            if(Parte.StartsWith(TEXT("E5_G")))
+            {
+                auto* Dados=UCRPontos::Dados();if(!Dados)return Fim(false,TEXT("Sem coordenadas"));
+                const TCHAR* Nomes[]={TEXT("PORTAL DA CIDADE"),TEXT("IGREJA MATRIZ"),TEXT("CASARÃO DO ARROZ"),TEXT("RODOVIÁRIA"),TEXT("CRUZEIRO"),TEXT("PRAÇA LAURO DE FREITAS")};
+                for(int32 I=0;I<6;I++)if(Dados->Lugares[I].Titulo()!=Nomes[I])return Fim(false,TEXT("Acentos"));
+                return Fim(CRMapa::AtualizarVisual(M,FCString::Atoi(*Parte.Right(1))),TEXT("Visual e seis nomes"));
+            }
             if(Parte==TEXT("E4_Arte"))return Fim(CRMapa::Acabamento(M),TEXT("Fachadas"));
             if(Parte==TEXT("E4_Gerar"))return Fim(CRMapa::Montar(),TEXT("Mapa de seis pontos"));
             if(!M || !(Parte.StartsWith(TEXT("E4_"))?UCRPontos::Ativo(M):M->GetMapName().Contains(TEXT("L_MiguelCalmon")))) return Fim(false,TEXT("Mapa incorreto"));
@@ -369,7 +384,7 @@ struct FEnsaio
             }
             else if(Desde>(I==0?6.:2.85))
             {
-                FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Parte+TEXT("_")+Nome[I]+TEXT(".png")));
+                FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/((Rotulo.IsEmpty()?Parte:Rotulo)+TEXT("_")+Nome[I]+TEXT(".png")));
                 FScreenshotRequest::RequestScreenshot(Dest,false,false,false,FIntRect(),true);
                 UE_LOG(LogTemp,Display,TEXT("E4_TESTE vista %s"),Nome[I]);++Passo;Anterior=Agora;
             }
@@ -635,6 +650,11 @@ struct FEnsaio
                 ++FramesTeste;
             }
             if(Agora-Inicio<10.) return true;
+            if(Tempos.Num())
+            {
+                Tempos.Sort();
+                UE_LOG(LogTemp,Display,TEXT("E5 quadros=%d minimo=%.2f p1=%.2f"),Tempos.Num(),1./Pior,1./Tempos[int(.99*(Tempos.Num()-1))]);
+            }
             if(Pontos)UE_LOG(LogTemp,Display,TEXT("CR_E4 medias jogo=%.3fms render=%.3fms"),GT/FramesTeste,RT/FramesTeste);
             auto* Pool=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"));
             auto* Percent=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
@@ -773,6 +793,8 @@ void Registrar()
 {
     auto Ensaio=MakeShared<FEnsaio>();
     if(!FParse::Value(FCommandLine::Get(),TEXT("CRRealismo="),Ensaio->Parte)) return;
+    FParse::Value(FCommandLine::Get(),TEXT("E5Rotulo="),Ensaio->Rotulo);
+    FCoreDelegates::OnEndFrame.AddLambda([Ensaio](){Ensaio->Quadro();});
     FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Ensaio](float D){return Ensaio->Tick(D);}),0.08f);
 }
 }

@@ -1,0 +1,7 @@
+# Etapa 5 • Registro de produção
+O backup Visual_20261216_01 contém 1.461 arquivos de conteúdo, 38 de código, 47 de configurações e 12 das etapas 3 e 4. No Git usei sincronização incremental para preservar o que já existia. A cópia exclui o valor de SecurityToken, fotos avulsas e cinco texturas fotográficas sem licença explícita de redistribuição, arquivos de trabalho e referências do Lyra. O script TRELLIS consulta a sessão, sem gravar a credencial. O primeiro envio foi d159f0b.
+
+## Fase 0
+A previsão de renovação da cota é para 17/12 às 13h. Em 16/12 a última tentativa já indicava falta de cota. Mantive seis personagens e prédios manuais. Separei o nome Vaqueiro do Sertão (IA), normalizei acentos em maiúsculas e substituí os painéis e o desenho desfocado por pedra, uma rosa dos ventos em mosaico e quatro canteiros.
+
+O editor validou os seis nomes, e conferi o banner e o mosaico em imagem. As três rodadas controladas em 1080p chegaram à vitória com 30 participantes. As médias foram 42,62, 51,02 e 53,88 FPS, mínimos instantâneos de 16,09, 21,38 e 10,37. Escalonei o acompanhamento de trajetos, o corpo de referência e as decisões de bots distantes, com retorno do comportamento completo ao se aproximarem. A última média voltou ao intervalo da Etapa 4. A meta de 60/45 ainda não foi demonstrada. Os dados antigos não mediram mínimos. A tabela atualizada do usuário confirmou a Praça Redonda no OSM e a mudança do Casarão para sudeste. As alterações de mapa serão aplicadas nas Fases 8.5 e 8.6, depois da otimização.

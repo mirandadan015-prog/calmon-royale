@@ -279,7 +279,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         Txt(FString::Printf(TEXT("◆  %d m"),int(Delta.Size()/100)),D(X,76),11,Amarelo,true);
     }
     if(LocalAtual>=0&&GetWorld()->GetTimeSeconds()<Ate)
-        Txt(Carta->Lugares[LocalAtual].Nome.ToUpper(),D(W*.5,H*.205),26,Branco,true);
+        Txt(Carta->Lugares[LocalAtual].Titulo(),D(W*.5,H*.205),26,Branco,true);
     if(Voo)Txt(FString::Printf(TEXT("POUSO  ~%d m     %s"),int((Pouso-Eu).Size()/100),Bordo?TEXT("ESPAÇO   Saltar"):V->Estado==ECRVoo::Livre?TEXT("ESPAÇO   Abrir"):TEXT("A / D   Virar")),D(W*.5,H*.855),13,Agua,true);
     else if(auto* B=PC->FindComponentByClass<UCRBolsaComponent>())
     {

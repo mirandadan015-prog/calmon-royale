@@ -13,6 +13,13 @@ struct FCRLocal
     UPROPERTY(EditAnywhere,Category="Local") double Norte=0;
     UPROPERTY(EditAnywhere,Category="Local") FString Confianca;
     UPROPERTY(VisibleAnywhere,Category="Local") float Altitude=0;
+    FString Titulo() const
+    {
+        FString S=Nome.ToUpper();
+        const FString Min=TEXT("áàâãéêíóôõúüç"),Mai=TEXT("ÁÀÂÃÉÊÍÓÔÕÚÜÇ");
+        for(auto& Letra:S){int32 Id;if(Min.FindChar(Letra,Id))Letra=Mai[Id];}
+        return S;
+    }
     FVector Origem() const {return FVector((Leste+90)*100.,(550-Norte)*100.,0);}
 };
 USTRUCT()
@@ -47,5 +54,5 @@ public:
     virtual void PreRegisterAllComponents() override;
 };
 #if WITH_EDITOR
-namespace CRMapa { bool Montar(); bool Acabamento(UWorld* W); bool Campo(UWorld* W); }
+namespace CRMapa { bool AtualizarVisual(UWorld*,int32); bool Montar(); bool Acabamento(UWorld* W); bool Campo(UWorld* W); }
 #endif

@@ -1,6 +1,9 @@
 #include "Engine/World.h"
 #include "CRTrajes.h"
 #include "CRPontos.h"
+#include "CRVoo.h"
+#include "CRLoot.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "EngineUtils.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/Level.h"
@@ -143,6 +146,16 @@ void Atualizar(UWorld* W)
                 {
                     if(Novo)
                     {
+                        if(auto* V=I->FindComponentByClass<UCRVooComponent>();V && V->Estado==ECRVoo::Solo)V->SetComponentTickInterval(Distante?.25f:0.f);
+                        if(auto* B=I->GetController()->FindComponentByClass<UCRBolsaComponent>())B->SetComponentTickInterval(Distante?.38f:.11f);
+                        if(auto* A=Cast<AAIController>(I->GetController()))
+                            if(auto* Rota=A->GetPathFollowingComponent())Rota->SetComponentTickInterval(Distante?.135f:0.f);
+                        if(T && T->Modelo && T->Modelo->Corpo && !T->Modelo->Acao)
+                        {
+                            auto* Modelo=T->Modelo.Get();
+                            Modelo->SetActorTickInterval(Distante?.16f:0.f);
+                            Modelo->Corpo->bEnableUpdateRateOptimizations=true;
+                        }
                         I->SetActorTickInterval(Distante?.135f:0.f);
                         I->GetCharacterMovement()->bAlwaysCheckFloor=!Distante;
                         if(T && T->Modelo && T->Modelo->Corpo && !T->Modelo->Acao)
@@ -165,7 +178,8 @@ void Atualizar(UWorld* W)
                     C->bEnableUpdateRateOptimizations=true;
                     if(W->GetNetMode()==NM_Standalone && !I->IsPlayerControlled())
                     {
-                        C->SetComponentTickInterval(Distante?(Novo?.18f:.1f):0.f);
+                        C->SetComponentTickInterval(Distante?(Novo?.24f:.1f):0.f);
+                        if(Novo && C==I->GetMesh())C->SetForcedLOD(Distante?3:0);
                         C->VisibilityBasedAnimTickOption=(NaTela||D2<FMath::Square(3400.))?
                             EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickMontagesWhenNotRendered;
                     }

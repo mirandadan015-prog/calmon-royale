@@ -57,6 +57,9 @@ void UCRFluxoPartidaComponent::IniciarBot(AAIController* IA)
         if (Antigo->IsPaused()) Antigo->ResumeLogic(TEXT("Calmon"));
         Antigo->StopTree(EBTStopMode::Forced);
     }
+    Bolsa->Isolado=false;
+    if(auto* Cerebro=IA->GetBrainComponent())Cerebro->SetComponentTickEnabled(true);
+    if(auto* Sensor=IA->FindComponentByClass<UAIPerceptionComponent>())Sensor->SetSenseEnabled(UAISense_Sight::StaticClass(),true);
     Bolsa->BuscaAte=GetWorld()->GetTimeSeconds()+FMath::FRandRange(Config->BuscaMinima,FMath::Max(Config->BuscaMinima,Config->BuscaMaxima));
     if (!IA->RunBehaviorTree(Arvore)) UE_LOG(LogTemp,Error,TEXT("CR_BOT falha na arvore"));
 }
@@ -187,14 +190,17 @@ void UCRFluxoPartidaComponent::DosarBots()
         }
         auto* Controle=GetWorld()->GetFirstPlayerController();
         bool Perto=Controle && Controle->GetPawn() && FVector::DistSquared(Controle->GetPawn()->GetActorLocation(),Pawn->GetActorLocation())<FMath::Square(7800.);
-        bool So=Min>FMath::Square(Perto?7000.:Bolsa->Isolado?3800.:4900.);
+        // Fora da vizinhança visual, a exploração leve continua até o próximo encontro.
+        bool So=Min>FMath::Square(Perto?7000.:Bolsa->Isolado?2700.:3500.);
         auto* Cerebro=IA->GetBrainComponent();
         if(So!=Bolsa->Isolado)
         {
             Bolsa->Isolado=So;
             if(auto* Sensor=IA->FindComponentByClass<UAIPerceptionComponent>())Sensor->SetSenseEnabled(UAISense_Sight::StaticClass(),!So);
-            if(So)Cerebro->PauseLogic(TEXT("Busca em campo aberto"));
-            else if(Cerebro->IsPaused())Cerebro->ResumeLogic(TEXT("Proximidade"));
+            if(So){Cerebro->PauseLogic(TEXT("Busca em campo aberto"));Cerebro->SetComponentTickEnabled(false);}
+            else Cerebro->SetComponentTickEnabled(true);
+            if(!So && Cerebro->IsPaused())Cerebro->ResumeLogic(TEXT("Proximidade"));
+
         }
         if(So)
         {

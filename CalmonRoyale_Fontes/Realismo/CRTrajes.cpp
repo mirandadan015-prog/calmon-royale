@@ -190,7 +190,11 @@ void UCRTrajes::BeginPlay()
         FString Nome=FString(TEXT("DA_CR_Personagem_"))+Id;
         FString Caminho=FString(TEXT("/CalmonRoyale/IA/"))+Id+TEXT("/")+Nome;
         if(auto* D=LoadObject<UCRSkinDefinition>(nullptr,*(Caminho+TEXT(".")+Nome),nullptr,LOAD_NoWarn|LOAD_Quiet))
-            if(D->CorpoInteiro&&D->AnimBP)Catalogo.Add(D);
+            if(D->CorpoInteiro&&D->AnimBP)
+            {
+                if(FString(Id)==TEXT("Vaqueiro"))D->Nome=FText::FromString(TEXT("Vaqueiro do Sertão (IA)"));
+                Catalogo.Add(D);
+            }
     }
     Novos=Catalogo.Num();
     for(int I=0;I<8;I++)Catalogo.Add(CRModa::Dados(I));

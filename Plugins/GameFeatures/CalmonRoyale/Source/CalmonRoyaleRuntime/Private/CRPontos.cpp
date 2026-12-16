@@ -94,6 +94,7 @@ static UStaticMesh* Criar(FString Nome,TSharedPtr<FJsonObject> Obj)
         bool Proprio=Tipo==TEXT("Bioma")||Tipo==TEXT("Tinta")||Tipo.StartsWith(TEXT("Frente"));
         FString NomeM=(Proprio?TEXT("M_"):TEXT("M_CR_"))+Tipo;
         FString Path=(Proprio?Prefixo:TEXT("/CalmonRoyale/Arte/"))+NomeM+TEXT(".")+NomeM;
+        if(Tipo.StartsWith(TEXT("#")))Path=FString(TEXT("/CalmonRoyale/Visual/"))+Tipo.Mid(1)+TEXT(".")+Tipo.Mid(1);
         auto* M=LoadObject<UMaterialInterface>(nullptr,*Path);
         if(!M){UE_LOG(LogTemp,Error,TEXT("CR_E4 material %s"),*Path);return nullptr;}
         FName Rotulo(*NomeM);Slots.Emplace(M,Rotulo,Rotulo);
@@ -222,6 +223,41 @@ bool Acabamento(UWorld* W)
     }
     UE_LOG(LogTemp,Display,TEXT("CR_E4 novas malhas=%d"),Total);
     return Total==9 && UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos"));
+}
+bool AtualizarVisual(UWorld* W,int32 Fase)
+{
+    if(!UCRPontos::Ativo(W))return false;
+    FString Texto;TSharedPtr<FJsonObject> J;
+    if(!FFileHelper::LoadFileToString(Texto,*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/FString::Printf(TEXT("F%d.json"),Fase)))||
+       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Texto),J))return false;
+    TMap<FString,UStaticMesh*> Novas;
+    for(auto& Par:J->Values)
+    {
+        FString K(*Par.Key);
+        auto* Malha=Criar(FString::Printf(TEXT("SM_H%d_%s"),Fase,*K),Par.Value->AsObject());
+        if(!Malha)return false;
+        Novas.Add(K,Malha);
+    }
+    int Refs=0;TSet<FString> Ativas;
+    for(TActorIterator<ACRBairro> I(W);I;++I)
+    {
+        TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Lista(*I);
+        for(auto* C:Lista)
+        {
+            FString Nome=GetNameSafe(C->GetStaticMesh());FString K;
+            if(!Nome.Split(TEXT("_"),nullptr,&K,ESearchCase::CaseSensitive,ESearchDir::FromEnd))continue;
+            auto** Novo=Novas.Find(K);if(!Novo)continue;
+            I->Modify();C->Modify();
+            C->EmptyOverrideMaterials();C->SetStaticMesh(*Novo);
+            bool Solido=(*Novo)->GetBodySetup()->AggGeom.BoxElems.Num()>0;
+            C->SetCollisionProfileName(Solido?TEXT("BlockAll"):TEXT("NoCollision"));
+            C->SetCanEverAffectNavigation(Solido);
+            C->MarkRenderStateDirty();C->BuildTreeIfOutdated(false,true);
+            Refs+=C->GetInstanceCount();Ativas.Add(K);
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("E5 montagem %d modelos=%d instancias=%d"),Fase,Ativas.Num(),Refs);
+    return Refs>0 && UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos"));
 }
 bool Montar()
 {

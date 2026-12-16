@@ -173,6 +173,71 @@ Siga esse guia em todas as fases seguintes.
    - `CalmonRoyale_Fontes\Etapa5\Relatorio.md`: decisões, fontes/licenças, desempenho e o que ficou pendente;
    - uma seção "Etapa 5" em `RELATORIO-REALISMO.md`.
 
+## Fase 8.5 — Novo local: Praça Redonda (pedido do usuário)
+
+Foto: `CalmonRoyale_Fontes\Locais_Fotos\07_Praca_Redonda.jpg` (vista aérea de drone).
+
+**Nome e posição:**
+- **Confirmado pelo usuário** (link do Google Maps: "Praça Redonda – R. Secunda Rosa dos Santos, 503").
+- No `osm.xml` ela é a rótula/parque **"Praça Genésio César"** (ways 407247759 e 916029274), com centro em cerca de **L −290, N 296** m (L = leste, N = norte, mesmo sistema do `DA_CR_Pontos`) e raio de cerca de 30 m. Use a geometria do OSM para o anel.
+- No mapa e no banner, o nome é **"Praça Redonda"**, sem asterisco. O nome oficial "Praça Genésio César" vai em letra menor no mapa (M).
+- Ligue o anel às ruas do OSM em volta, incluindo a Rua Secunda Rosa Santos, que sai para o sudoeste. Se a área se sobrepuser a casas ou ruas já colocadas, reorganize-as.
+
+**O que modelar** (fiel à foto, no padrão High-Fidelity Stylized da Etapa 5, escala real e PBR):
+- **Formato:**
+  - praça circular de cerca de 60–70 m de diâmetro, cercada por uma rua em anel de paralelepípedo, com faixa branca pintada no meio-fio;
+  - as casas em volta ficam de frente para o anel.
+- **Piso:** cimento/pedra clara com juntas em círculos concêntricos e raios, e manchas de terra amarela na borda.
+- **Quiosques:**
+  - três quiosques octogonais com telhado cônico de ripas de madeira clara e pilares de madeira;
+  - o do centro é maior e tem uma base octogonal azul com um mural colorido de borboleta ou pássaro;
+  - os outros dois, menores, ficam ao lado.
+- **Canteiros:**
+  - cinco canteiros de grama em formato de "gota ou fechadura", com uma ponta redonda e um braço reto, e meio-fio de pedra;
+  - dentro deles: coqueiros/palmeiras baixas, agaves azuladas e arbustos com flor vermelha.
+- **Outros elementos:**
+  - uma árvore grande e frondosa no lado direito;
+  - um parquinho com escorregador amarelo e torre, sobre uma base circular verde-água;
+  - um chafariz circular raso verde-água, sem água ou com pouca;
+  - postes de luz, lixeiras, tampas de bueiro redondas no piso e placas pequenas.
+- **Em volta:**
+  - 10 a 15 casas como as da foto: sobrados e térreas coladas, telha cerâmica, caixas d'água azuis, antenas parabólicas, portões de garagem e cores pastel (amarelo, rosa, verde-claro e branco);
+  - carros estacionados: hatch, picape e van branca.
+
+**Integração:**
+- adicionar ao mapa (M), ao minimapa, ao banner de chegada e aos pontos de loot;
+- regenerar a imagem do mapa;
+- prints `E5_Praca_Redonda_*`, incluindo uma vista aérea parecida com a foto;
+- adicionar à `Comparacao_Locais.html`;
+- o mapa passa a ter **7 locais**;
+- manter as metas de FPS.
+
+## Fase 8.6 — Posições reais dos locais (confirmadas pelo usuário pelo Google Maps)
+
+Conversão usada (a mesma do `DA_CR_Pontos`):
+- L = (lon + 40.5955) × 109113
+- N = (lat + 11.429) × 110574
+
+| Local | lat, lon | L, N (m) | Situação |
+|---|---|---|---|
+| Casarão do Arroz | −11.4340761, −40.5863778 | **L 995, N −561** | **MUDOU MUITO** (antes era provisório em L −450, N 150). Tirar o asterisco "a confirmar". |
+| Cruzeiro | −11.4203536, −40.5980484 | L −278, N 956 | Igual ao atual (L −278, N 978). Ajuste fino. |
+| Praça Redonda | −11.4264041, −40.5982197 | L −297, N 287 | Confere com a Fase 8.5. |
+| Igreja Matriz | Street View em −11.4248, −40.59432, olhando para 194° (SSO) | igreja a cerca de 20–30 m ao sul da câmera, ≈ L 123, N 442 | Mantém a atual. |
+| Praça Lauro de Freitas | Street View em −11.42639, −40.59554, olhando para 140° (SE) | ≈ L 20, N 263 | Mantém a atual. |
+| Rodoviária | Street View em −11.42582, −40.59292, olhando para 25° (NNE) | ≈ L 262–281, N 345–360 | Mantém a atual. Pode aproximar 10–20 m para nordeste. |
+| Portal da Cidade | não informado | L 90, N 680 | Mantém a atual. |
+
+**O que fazer:**
+1. Mova o Casarão do Arroz (prédio, casas em volta, loot e banner) para **L 995, N −561**.
+   - Se a área de jogo não chegar lá, **amplie o mapa** para cerca de **2,0 × 2,0 km**, centrado perto de **L 350, N 200**, para caber todos os 7 locais com margem.
+   - A área nova é periferia e roça: terra, cerca, poucas casas e mais vegetação de caatinga. Cuidado com o FPS.
+   - Ligue o Casarão à cidade por uma estrada usando as ruas do `osm.xml`. O limite leste dos dados é a longitude −40.58624, quase em cima do Casarão. Depois desse limite, invente um trecho de estrada de terra crível.
+2. Atualize o `DA_CR_Pontos`, a imagem do mapa (M), o minimapa, a rota do avião, as zonas (o centro e o tamanho das zonas precisam cobrir o mapa maior) e a duração da partida (manter entre 8 e 12 minutos).
+3. Deixe a área antiga do Casarão (L −450, N 150) como casas comuns ou vegetação, sem nome no mapa.
+4. Prints `E5_Posicoes_Mapa.png` do mapa novo, e uma linha no relatório com a tabela acima.
+5. Faça um commit próprio no GitHub.
+
 ## Fase 9 — Publicar no GitHub (repositório privado já configurado)
 
 Repositório local: `E:\CalmonRoyale_GitHub`. Remoto: `origin`, branch `main`. Ele já usa Git LFS e o login já está salvo no Windows. É uma **cópia separada** do projeto: não transforme `E:\UnrealProjetos` em repositório git.

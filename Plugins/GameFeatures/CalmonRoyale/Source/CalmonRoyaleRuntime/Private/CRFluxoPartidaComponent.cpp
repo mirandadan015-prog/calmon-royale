@@ -67,6 +67,13 @@ static void Aplicar(UWorld* Mundo)
     if(Leve)
     {
         Valor(TEXT("r.TemporalAA.Upsampling"),1);
+        Valor(TEXT("r.OneFrameThreadLag"),1);
+        Valor(TEXT("r.Shadow.DistanceScale"),1);
+        Valor(TEXT("r.ViewDistanceScale"),1);
+        Valor(TEXT("r.VolumetricCloud.ShadowMap"),0);
+        Valor(TEXT("r.SkyAtmosphere.FastSkyLUT"),1);
+        Valor(TEXT("r.AmbientOcclusionLevels"),1);
+        Valor(TEXT("r.DepthOfFieldQuality"),0);
         Valor(TEXT("r.TemporalAA.Quality"),1);
         Valor(TEXT("r.DistanceFieldAO"),0);
         Valor(TEXT("r.MotionBlurQuality"),0);
