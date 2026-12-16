@@ -62,3 +62,8 @@ PC parecido com o do desenvolvimento (GTX 1650 de 4 GB e 20 GB de RAM), com o jo
 - **Elevação:** AWS Terrain Tiles (Mapzen/SRTM).
 - **Lyra Starter Game e Unreal Engine:** © Epic Games, sob a EULA do Unreal Engine.
 - **Personagens e skins:** criações originais do projeto.
+
+
+## Instalação complementar
+
+O mapa padrão é L_Calmon_Pontos. Não há fotos de referência avulsas, cinco texturas fotográficas importadas, arquivos de trabalho do Blender ou exportações do Lyra nesta cópia. Restaure as fotos autorizadas em CalmonRoyale_Fontes/Locais_Fotos e use Personagens/Ferramentas/Lugares.py no editor para reconstruir as texturas antes de abrir o mapa. Os scripts e o atalho do PC de desenvolvimento usam caminhos locais. Os JPGs da galeria são cópias de consulta. O projeto original mantém os PNGs.

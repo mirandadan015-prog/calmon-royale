@@ -58,6 +58,10 @@ public:
     float Queda=0, Altura=0;
     bool bAutomatico=false, bEjetado=false;
     void AtivarQueda();
+#if WITH_EDITOR
+    bool bEnsaiado=false;
+    FVector DestinoProva=FVector::ZeroVector;
+#endif
 private:
     float Quando=1, Avanco=0, Curva=0, Olhar=0, Envio=0;
     float Gravidade=1, Controle=0;

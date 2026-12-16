@@ -1,4 +1,7 @@
 #include "CRTrajes.h"
+#include "Animation/AnimInstance.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "CRFluxoPartidaComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/ChildActorComponent.h"
@@ -23,6 +26,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/SBoxPanel.h"
@@ -77,9 +81,26 @@ ACRModelo::ACRModelo()
 }
 void ACRModelo::Vestir(UCRSkinDefinition* S,USkeletalMeshComponent* Base)
 {
-    if(!S||!S->Corpo||!S->Conjunto)return;
+    if(!S||(!S->CorpoInteiro&&(!S->Corpo||!S->Conjunto)))return;
     if(Ativo==S&&Guia==Base)return;
     Encerrar();
+    Corpo->SetLeaderPoseComponent(nullptr,true);Roupa->SetLeaderPoseComponent(nullptr,true);
+    Corpo->SetAnimInstanceClass(nullptr);Corpo->EmptyOverrideMaterials();Pose->EmptyOverrideMaterials();
+    if(S->CorpoInteiro)
+    {
+        Ativo=S;Guia=Base;
+        Rosto->SetSkeletalMesh(nullptr);Roupa->SetSkeletalMesh(nullptr);
+        Corpo->SetSkeletalMesh(S->CorpoInteiro);
+        if(!Base)Corpo->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+        if(Base&&S->AnimBP)
+        {
+            Corpo->AttachToComponent(Base,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+            Corpo->AddTickPrerequisiteComponent(Base);
+            Corpo->SetAnimInstanceClass(S->AnimBP);
+        }
+        return;
+    }
+    Corpo->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     Ativo=S;Guia=Base;Corpo->SetSkeletalMesh(S->Corpo);Roupa->SetSkeletalMesh(S->Conjunto);
     Corpo->SetLeaderPoseComponent(Base,true);
     Roupa->SetLeaderPoseComponent(Base?Base:Corpo.Get(),true);
@@ -106,14 +127,15 @@ void ACRModelo::Encerrar()
     if(!Acao)return;
     Acao=0;SetActorTickEnabled(false);
     Pose->SetVisibility(false);Pose->SetComponentTickEnabled(false);
-    Corpo->SetVisibility(true);Roupa->SetLeaderPoseComponent(Guia?Guia.Get():Corpo.Get(),true);
+    Corpo->SetVisibility(true);if(Ativo&&!Ativo->CorpoInteiro)Roupa->SetLeaderPoseComponent(Guia?Guia.Get():Corpo.Get(),true);
 }
 void ACRModelo::Gesto(int Id)
 {
     if(!Ativo||Id<1||Id>2)return;
-    Tempo=0;Acao=Id;Pose->SetSkinnedAssetAndUpdate(Ativo->Corpo);
+    Tempo=0;Acao=Id;Pose->SetSkinnedAssetAndUpdate(Corpo->GetSkeletalMeshAsset());
     Pose->SetComponentTickEnabled(true);Pose->SetVisibility(true);Corpo->SetVisibility(false);
-    Roupa->SetLeaderPoseComponent(Pose,true);SetActorTickEnabled(true);
+    if(!Ativo->CorpoInteiro)Roupa->SetLeaderPoseComponent(Pose,true);
+    SetActorTickEnabled(true);
 }
 void ACRModelo::Tick(float Dt)
 {
@@ -124,7 +146,7 @@ void ACRModelo::Tick(float Dt)
     const float A=FMath::Sin(Tempo*7.854f),B=FMath::Cos(Tempo*7.854f);
     const float K=FMath::Clamp(FMath::Min(Tempo,3.2f-Tempo)*5.f,0.f,1.f);
     const bool Festa=Acao==1;
-    const auto& Ref=Ativo->Corpo->GetRefSkeleton();
+    const auto& Ref=Corpo->GetSkeletalMeshAsset()->GetRefSkeleton();
     TArray<FTransform> Comp;
     for(int I=0;I<Ref.GetRawBoneNum();I++)
     {
@@ -163,8 +185,18 @@ void UCRTrajes::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetim
 void UCRTrajes::BeginPlay()
 {
     Super::BeginPlay();
+    for(const TCHAR* Id:{TEXT("Base"),TEXT("Pistolinha"),TEXT("Terno"),TEXT("Verde"),TEXT("Vaqueiro"),TEXT("Guardiao"),TEXT("Noturno"),TEXT("Piloto"),TEXT("Elite")})
+    {
+        FString Nome=FString(TEXT("DA_CR_Personagem_"))+Id;
+        FString Caminho=FString(TEXT("/CalmonRoyale/IA/"))+Id+TEXT("/")+Nome;
+        if(auto* D=LoadObject<UCRSkinDefinition>(nullptr,*(Caminho+TEXT(".")+Nome),nullptr,LOAD_NoWarn|LOAD_Quiet))
+            if(D->CorpoInteiro&&D->AnimBP)Catalogo.Add(D);
+    }
+    Novos=Catalogo.Num();
     for(int I=0;I<8;I++)Catalogo.Add(CRModa::Dados(I));
-    if(auto* P=Cast<ACharacter>(GetOwner());P&&P->HasAuthority() && !P->IsPlayerControlled())Escolha=FMath::RandRange(0,7);
+    if(auto* P=Cast<ACharacter>(GetOwner());P&&P->HasAuthority() && !P->IsPlayerControlled())
+        Escolha=Novos?FMath::Max(0,FMath::RandRange(-2,Novos-1)):FMath::RandRange(0,7);
+    Aplicar();
     Instalar();
 }
 void UCRTrajes::EndPlay(const EEndPlayReason::Type Motivo)
@@ -208,7 +240,30 @@ void UCRTrajes::Instalar()
 void UCRTrajes::Aplicar()
 {
     auto* P=Cast<ACharacter>(GetOwner());
-    if(P&&IsValid(Modelo)&&Catalogo.IsValidIndex(Escolha))Modelo->Vestir(Catalogo[Escolha],P->GetMesh());
+    if(!P||!Catalogo.IsValidIndex(Escolha)||!Catalogo[Escolha])return;
+    auto* Escolhido=Catalogo[Escolha].Get();
+    if(auto* Cap=P->GetCapsuleComponent())
+    {
+        if(!MeiaBase)
+        {
+            MeiaBase=Cap->GetUnscaledCapsuleHalfHeight();RaioBase=Cap->GetUnscaledCapsuleRadius();
+            OrigemMalha=P->GetMesh()->GetRelativeLocation();
+            Olho=P->BaseEyeHeight;Agacha=P->GetCharacterMovement()->GetCrouchedHalfHeight();
+        }
+        const float Esc=Escolhido->CorpoInteiro?FMath::Clamp(Escolhido->Altura/180.f,.83f,1.f):1.f;
+        const float Meio=MeiaBase*Esc;
+        const float Raio=RaioBase*(Escolhido->Altura<155.f?.93f:Esc);
+        if(!P->bIsCrouched && !FMath::IsNearlyEqual(Meio,Cap->GetUnscaledCapsuleHalfHeight()))
+        {
+            const float Delta=Meio-Cap->GetUnscaledCapsuleHalfHeight();
+            Cap->SetCapsuleSize(Raio,Meio,true);
+            if(P->HasAuthority())P->AddActorWorldOffset(FVector(0,0,Delta),false,nullptr,ETeleportType::TeleportPhysics);
+            P->GetMesh()->SetRelativeLocation(OrigemMalha+FVector(0,0,MeiaBase-Meio));
+            P->CacheInitialMeshOffset(P->GetMesh()->GetRelativeLocation(),P->GetMesh()->GetRelativeRotation());
+            P->GetCharacterMovement()->SetCrouchedHalfHeight(Agacha*Esc);P->BaseEyeHeight=Olho*Esc;
+        }
+    }
+    if(IsValid(Modelo))Modelo->Vestir(Escolhido,P->GetMesh());
 }
 void UCRTrajes::Selecionar_Implementation(uint8 Id)
 {
@@ -243,8 +298,25 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
     if(!Carregou && F==ECRFase::Saguao)
     {
         Carregou=true;
-        if(auto* Salvo=Cast<UCRGuardaRoupaSave>(UGameplayStatics::LoadGameFromSlot(CRModa::Slot(),0)))
-            if(Salvo->Traje<8)Selecionar(Salvo->Traje);
+        if(UGameplayStatics::DoesSaveGameExist(CRModa::Slot(),0))
+        {
+            if(auto* Salvo=Cast<UCRGuardaRoupaSave>(UGameplayStatics::LoadGameFromSlot(CRModa::Slot(),0)))
+            {
+                int Id=Salvo->Codigo.IsNone()?(Salvo->Traje<8?Novos+Salvo->Traje:0):Catalogo.IndexOfByPredicate([Salvo](UCRSkinDefinition* D){return D&&D->GetFName()==Salvo->Codigo;});
+                if(!Catalogo.IsValidIndex(Id)||!Catalogo[Id])Id=0;
+                if(Salvo->Codigo.IsNone()&&Catalogo[Id])
+                {
+                    const auto Backup=CRModa::Slot()+TEXT("_Etapa2");
+                    if(UGameplayStatics::DoesSaveGameExist(Backup,0)||UGameplayStatics::SaveGameToSlot(Salvo,Backup,0))
+                    {
+                        Salvo->Traje=Id;Salvo->Codigo=Catalogo[Id]->GetFName();
+                        UGameplayStatics::SaveGameToSlot(Salvo,CRModa::Slot(),0);
+                        UE_LOG(LogTemp,Display,TEXT("CR_IA save convertido para %s"),*Salvo->Codigo.ToString());
+                    }
+                }
+                Selecionar(Id);
+            }
+        }
     }
     if((MenuAtual==1&&F!=ECRFase::Saguao)||(MenuAtual==2&&F!=ECRFase::Saguao&&F!=ECRFase::Combate))Fechar();
     if(PC->WasInputKeyJustPressed(EKeys::G)&&F==ECRFase::Saguao)
@@ -260,8 +332,8 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
     if(MenuAtual==1)
     {
         if(IsValid(Previa))Previa->AddActorWorldRotation(FRotator(0,Dt*24.,0));
-        if(PC->WasInputKeyJustPressed(EKeys::Right))Ver((Destaque+1)%8);
-        if(PC->WasInputKeyJustPressed(EKeys::Left))Ver((Destaque+7)%8);
+        if(PC->WasInputKeyJustPressed(EKeys::Right))Ver((Destaque+1)%Catalogo.Num());
+        if(PC->WasInputKeyJustPressed(EKeys::Left))Ver((Destaque+Catalogo.Num()-1)%Catalogo.Num());
         if(PC->WasInputKeyJustPressed(EKeys::Enter))Equipar();
     }
     else if(PC->WasInputKeyJustPressed(EKeys::One)||PC->WasInputKeyJustPressed(EKeys::Two))
@@ -277,18 +349,19 @@ void UCRTrajes::Ver(int Id)
     {
         Previa->SetActorRotation(FRotator(0,87,0));
         Previa->Vestir(Catalogo[Id],nullptr);
+        if(IsValid(Camera))Previa->SetActorLocation(Camera->GetActorLocation()+FVector(436,52,-111+(178.-Catalogo[Id]->Altura)*.46));
     }
 }
 bool UCRTrajes::Equipar()
 {
     if(MenuAtual!=1||CRModa::Fase(GetWorld())!=ECRFase::Saguao)return false;
     auto* Save=NewObject<UCRGuardaRoupaSave>();
-    Save->Traje=Destaque;Selecionar(Destaque);
+    Save->Traje=Destaque;Save->Codigo=Catalogo[Destaque]->GetFName();Selecionar(Destaque);
     bool Ok=UGameplayStatics::SaveGameToSlot(Save,CRModa::Slot(),0);
     Fechar();
     if(!Ok)return false;
     auto* Lido=Cast<UCRGuardaRoupaSave>(UGameplayStatics::LoadGameFromSlot(CRModa::Slot(),0));
-    return Lido&&Lido->Traje==Destaque;
+    return Lido&&Lido->Traje==Destaque&&Lido->Codigo==Catalogo[Destaque]->GetFName();
 }
 void UCRTrajes::Fechar()
 {
@@ -311,7 +384,7 @@ void UCRTrajes::Menu(int Modo)
     auto* P=CastChecked<ACharacter>(GetOwner());
     auto* PC=Cast<APlayerController>(P->GetController());
     auto* W=GetWorld();auto* GV=W->GetGameViewport();
-    if(!PC||!PC->IsLocalController()||!GV||Catalogo.Num()!=8)return;
+    if(!PC||!PC->IsLocalController()||!GV||Catalogo.Num()<8)return;
     for(UCRSkinDefinition* D:Catalogo)if(!D)return;
     Fechar();MenuAtual=Modo;Cursor=PC->bShowMouseCursor;
     if(Modo==1)
@@ -335,13 +408,21 @@ void UCRTrajes::Menu(int Modo)
     TSharedRef<SVerticalBox> Lista=SNew(SVerticalBox);
     Lista->AddSlot().AutoHeight().Padding(0,0,0,5)[SNew(STextBlock).Text(FText::FromString(TEXT("CALMON   /   ROYALE"))).Font(Fonte(11)).ColorAndOpacity(Areia)];
     Lista->AddSlot().AutoHeight().Padding(0,0,0,13)[SNew(STextBlock).Text(FText::FromString(Modo==1?TEXT("Guarda-Roupa"):TEXT("Gestos"))).Font(Fonte(24)).ColorAndOpacity(FLinearColor::White)];
-    for(int I=0;I<(Modo==1?8:2);I++)
+    TSharedRef<SVerticalBox> Opcoes=SNew(SVerticalBox);
+    const float AlturaMenu=FMath::Clamp(GV->Viewport->GetSizeXY().Y*.59f,220.f,575.f);
+    Lista->AddSlot().AutoHeight()[SNew(SBox).MaxDesiredHeight(AlturaMenu)[SNew(SScrollBox)+SScrollBox::Slot()[Opcoes]]];
+    for(int I=0;I<(Modo==1?Catalogo.Num():2);I++)
     {
+        if(Modo==1 && (I==0||I==4||I==Novos))
+        {
+            FString Sec=I==Novos?TEXT("CLÁSSICOS"):I==0?TEXT("PERSONAGENS"):TEXT("SKINS DO BASE");
+            Opcoes->AddSlot().AutoHeight().Padding(3,6,0,1)[SNew(STextBlock).Text(FText::FromString(Sec)).Font(Fonte(10)).ColorAndOpacity(Areia)];
+        }
         FLinearColor Cor=Modo==1?CRModa::Cor(int(Catalogo[I]->Raridade)):Areia;
         FString Nome=Modo==1?Catalogo[I]->Nome.ToString():I==0?TEXT("1   Comemoração"):TEXT("2   Forró");
-        Lista->AddSlot().AutoHeight().Padding(0,2)
+        Opcoes->AddSlot().AutoHeight().Padding(0,1)
         [
-            SNew(SButton).IsFocusable(false).ContentPadding(FMargin(12,7))
+            SNew(SButton).IsFocusable(false).ContentPadding(FMargin(12,4))
             .ButtonColorAndOpacity_Lambda([Seguro,I](){return Seguro.IsValid()&&Seguro->MenuAtual==1&&Seguro->Destaque==I?FLinearColor(.12f,.27f,.29f):FLinearColor(.028f,.058f,.08f);})
             .OnClicked_Lambda([Seguro,I](){
                 if(auto* T=Seguro.Get())
@@ -351,7 +432,7 @@ void UCRTrajes::Menu(int Modo)
                 }
                 return FReply::Handled();
             })
-            [SNew(STextBlock).Text(FText::FromString(Nome)).ColorAndOpacity(Cor).Font(Fonte(14))]
+            [SNew(STextBlock).Text(FText::FromString(Nome)).ColorAndOpacity(Cor).Font(Fonte(13))]
         ];
     }
     if(Modo==1)

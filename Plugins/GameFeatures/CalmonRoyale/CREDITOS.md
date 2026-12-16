@@ -25,3 +25,17 @@ O kit urbano e as seis espécies vegetais estilizadas foram modelados por script
 ## Guarda-roupa
 
 Oito conjuntos desenhados e modelados para este projeto, com base no roteiro e nas referências locais. Os corpos, os esqueletos e os pesos usados na adaptação são do Lyra Starter Game da Epic Games. As exportações de referência do Blender são arquivos de trabalho do projeto e não devem ser anunciadas como recursos CC0. As duas animações de gesto usam transformações programadas dos ossos e não têm trilha musical. Nenhum modelo de pessoa real, rosto MetaHuman ou pacote externo de personagem foi importado.
+
+
+## Etapa 3 • Personagens
+
+Modelos gerados com [TRELLIS, da Microsoft](https://github.com/microsoft/TRELLIS), a partir das artes originais do usuário. O [código do TRELLIS tem licença MIT](https://github.com/microsoft/TRELLIS/blob/main/LICENSE). A licença se refere ao código da ferramenta e não substitui os direitos das artes ou as condições dos serviços usados. Esqueletos e animações do Lyra Starter Game, da Epic Games, adaptados ao projeto. O ajuste dos modelos, os pesos e as prévias foram realizados no Blender. Nenhum personagem de outra franquia foi incorporado.
+
+
+## Etapa 4 • Mapa de seis lugares
+
+- Fotografias fornecidas pelo usuário em Locais_Fotos. Foram usadas como referência as imagens 01_Portal_da_Cidade, 02_Igreja_Catolica, 03_Casarao_do_Arroz, 04_Rodoviaria, 05_Cruzeiro e 06_Praca_Lauro_de_Freitas. Partes das imagens 01, 02, 03, 04 e 06 também aparecem nos modelos do jogo. O recorte é por UV. Nenhuma fotografia foi buscada na internet ou publicada.
+- Traçados adaptados de [© colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), extrato local Realismo/dados/osm.xml sob [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). A tabela de coordenadas e as posições provisórias vêm do roteiro do usuário. A geometria das vias e as adaptações ficam em Etapa4/Construir.py e Etapa4/Mundo.json. Dados viários derivados continuam sob ODbL 1.0.
+- Malhas originais, carta ortográfica T_Carta, ícones vetoriais, iluminação e interfaces criados para Calmon Royale. Cores, coordenadas de textura e volumes definidos em Etapa4/Lugares.py, Construir.py e Acabamento.py. Reutilizados Kit, Arte, os personagens da Etapa 3 e o sistema de jogo do Lyra e ShooterCore já instalado. O mecanismo de interface é Slate com a fonte do Unreal. Nenhum elemento de outro jogo usado como referência visual foi importado.
+- Reutilizados [Poly Haven](https://polyhaven.com/license) e [ambientCG](https://docs.ambientcg.com/license/) para telhas, pedra, terra, asfalto, concreto e reboco. As texturas e seus endereços estão discriminados nos créditos da Etapa 2. Os materiais M_Bioma e M_Tinta combinam amostras locais de terra ou reboco com as cores dos vértices.
+- TRELLIS não gerou prédios nesta etapa. O uso do serviço foi interrompido no primeiro aviso de cota da etapa anterior. Não foram usados Google Maps ou Street View.

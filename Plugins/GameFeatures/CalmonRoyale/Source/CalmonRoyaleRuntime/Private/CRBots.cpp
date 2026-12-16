@@ -1,4 +1,10 @@
 #include "CRBots.h"
+#include "CRPontos.h"
+#include "Perception/AIPerceptionComponent.h"
+#include "Perception/AISense_Sight.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "CRFluxoPartidaComponent.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BehaviorTree.h"
@@ -69,10 +75,8 @@ UCRPegarLootPerto::UCRPegarLootPerto(const FObjectInitializer& Init):Super(Init)
     RandomDeviation=.1f;
     INIT_SERVICE_NODE_NOTIFY_FLAGS();
 }
-void UCRIrParaZona::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
+static void CRDecidirZona(AAIController* IA)
 {
-    Super::TickNode(BT,Mem,Dt);
-    auto* IA=BT.GetAIOwner();
     if (!IA || !IA->HasAuthority() || !IA->GetPawn()) return;
     auto* F=IA->GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
     auto* B=IA->FindComponentByClass<UCRBolsaComponent>();
@@ -98,17 +102,15 @@ void UCRIrParaZona::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
         B->ProximoMovimento=Z->Agora()+1.5;
     }
 }
-void UCRPegarLootPerto::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
+static void CRDecidirLoot(AAIController* IA,UBlackboardComponent* BB)
 {
-    Super::TickNode(BT,Mem,Dt);
-    auto* IA=BT.GetAIOwner();
     if (!IA || !IA->HasAuthority() || !IA->GetPawn()) return;
     auto* F=IA->GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
     auto* B=IA->FindComponentByClass<UCRBolsaComponent>();
     if (!F || !B || !F->Loot || F->Posicao(IA->PlayerState)!=0) return;
     const FVector Aqui=IA->GetPawn()->GetActorLocation();
     const double T=IA->GetWorld()->GetTimeSeconds();
-    auto* BB=BT.GetBlackboardComponent();
+
     // Deixa a execução de combate com a árvore original do ShooterCore.
     APawn* Visivel=nullptr;
     double Dist=FMath::Square(6500.);
@@ -152,5 +154,63 @@ void UCRPegarLootPerto::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
     {
         CRBots::Caminhar(IA,G->Pontos[B->AlvoLoot].Local,105);
         B->ProximoMovimento=T+1.8;
+    }
+}
+void UCRIrParaZona::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
+{
+    Super::TickNode(BT,Mem,Dt);CRDecidirZona(BT.GetAIOwner());
+}
+void UCRPegarLootPerto::TickNode(UBehaviorTreeComponent& BT,uint8* Mem,float Dt)
+{
+    Super::TickNode(BT,Mem,Dt);CRDecidirLoot(BT.GetAIOwner(),BT.GetBlackboardComponent());
+}
+void UCRFluxoPartidaComponent::DosarBots()
+{
+    if(!GetOwner()->HasAuthority() || GetNetMode()!=NM_Standalone || !Loot || !Zona || !UCRPontos::Ativo(GetWorld()))return;
+    if(Fase==ECRFase::Saguao || Fase==ECRFase::Fim)return;
+    // Escalonar a busca e a marcha dos exploradores isolados. Restaurar a árvore Lyra antes do encontro.
+    int Fatia=TurnoBots++%4;
+    for(int I=Fatia;I<Lista.Num();I+=4)
+    {
+        auto& J=Lista[I];
+        if(!J.Estado||J.Lugar||!J.Estado->IsABot()||!J.Estado->GetPawn())continue;
+        auto* Pawn=J.Estado->GetPawn();
+        auto* V=Pawn->FindComponentByClass<UCRVooComponent>();
+        auto* IA=Cast<AAIController>(Pawn->GetController());
+        if(!IA||!V||V->Estado!=ECRVoo::Solo||!IA->GetBrainComponent())continue;
+        auto* Bolsa=IA->FindComponentByClass<UCRBolsaComponent>();if(!Bolsa)continue;
+        double Min=1.e16;
+        for(auto& Outro:Lista)
+        {
+            if(!Outro.Estado||Outro.Estado==J.Estado||Outro.Lugar||!Outro.Estado->GetPawn()||!Outro.Estado->GetPawn()->GetActorEnableCollision())continue;
+            Min=FMath::Min(Min,FVector::DistSquared(Pawn->GetActorLocation(),Outro.Estado->GetPawn()->GetActorLocation()));
+        }
+        auto* Controle=GetWorld()->GetFirstPlayerController();
+        bool Perto=Controle && Controle->GetPawn() && FVector::DistSquared(Controle->GetPawn()->GetActorLocation(),Pawn->GetActorLocation())<FMath::Square(7800.);
+        bool So=Min>FMath::Square(Perto?7000.:Bolsa->Isolado?3800.:4900.);
+        auto* Cerebro=IA->GetBrainComponent();
+        if(So!=Bolsa->Isolado)
+        {
+            Bolsa->Isolado=So;
+            if(auto* Sensor=IA->FindComponentByClass<UAIPerceptionComponent>())Sensor->SetSenseEnabled(UAISense_Sight::StaticClass(),!So);
+            if(So)Cerebro->PauseLogic(TEXT("Busca em campo aberto"));
+            else if(Cerebro->IsPaused())Cerebro->ResumeLogic(TEXT("Proximidade"));
+        }
+        if(So)
+        {
+            CRDecidirZona(IA);
+            if(Bolsa->Armas()==0||!Bolsa->bColete)Bolsa->BuscaAte=FMath::Max(Bolsa->BuscaAte,double(GetWorld()->GetTimeSeconds())+2.);
+            CRDecidirLoot(IA,nullptr);
+            if(!Bolsa->bFugindo && Bolsa->BuscaAte<GetWorld()->GetTimeSeconds() && Bolsa->ProximoMovimento<GetWorld()->GetTimeSeconds())
+            {
+                auto* D=UCRPontos::Dados();
+                if(D&&D->Lugares.Num())
+                {
+                    auto Alvo=D->Origem((I+int(GetWorld()->GetTimeSeconds()/47))%D->Lugares.Num());
+                    CRBots::Caminhar(IA,Alvo+FVector(0,1050,0),170);
+                    Bolsa->ProximoMovimento=GetWorld()->GetTimeSeconds()+6.;
+                }
+            }
+        }
     }
 }

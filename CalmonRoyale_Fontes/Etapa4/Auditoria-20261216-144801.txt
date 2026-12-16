@@ -1,0 +1,21 @@
+SHA-256 preservado em 1409 arquivos, incluindo L_MiguelCalmon e atores externos
+Portal da Cidade L 90 N 680 Aproximada 23 casas, 17 posições de loot
+Igreja Matriz L 123 N 442 OSM 17 casas, 15 posições de loot
+Casarão do Arroz L -450 N 150 A confirmar 21 casas, 17 posições de loot
+Rodoviária L 262 N 345 OSM 20 casas, 18 posições de loot
+Cruzeiro L -278 N 978 Provável 23 casas, 20 posições de loot
+Praça Lauro de Freitas L 20 N 263 OSM 15 casas, 15 posições de loot
+PIE-E4_Gerar-20261216-135004.log OK
+PIE-E4_Arte-20261216-141026.log OK
+PIE-E4_Nav-20261216-141945.log OK
+PIE-E4_Vistas-20261216-142246.log OK
+11 vistas HD
+PIE-E4_Jogo-20261216-144538.log OK
+Pousos [('1', '0.20'), ('4', '0.20'), ('3', '0.20'), ('2', '0.20'), ('6', '0.10'), ('5', '0.17')]
+CR_R2 MEDIDA E4_Jogo 1920x1080 frames=598 segundos=10.06 fps=59.45 picoMiB=1709.3 orcamentoMiB=3347.3 pool=370 tela=60.0 vivos=30 centro=V(X=12100.00, Y=31150.00, Z=77.15)
+PIE-E4_Rede-20261216-143143.log OK
+PIE-E4_Tempo-20261216-143225.log OK
+VERIFICAÇÃO CONCLUÍDA
+PIE-E4_Final-20261216-142655.log OK
+Pousos [('6', '0.24'), ('4', '0.13'), ('3', '0.11'), ('1', '0.28'), ('2', '0.15'), ('5', '0.19')]
+CR_R2 MEDIDA E4_Final 1920x1080 frames=337 segundos=10.01 fps=33.67 picoMiB=2177.5 orcamentoMiB=3347.3 pool=370 tela=60.0 vivos=30 centro=V(X=12100.00, Y=31150.00, Z=77.15)

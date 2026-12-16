@@ -1,4 +1,5 @@
 #include "CRVoo.h"
+#include "CRPontos.h"
 #include "CRConfigPartida.h"
 #include "CRFluxoPartidaComponent.h"
 #include "AIController.h"
@@ -137,6 +138,9 @@ void UCRVooComponent::Pousar(FVector Local)
     Estado=ECRVoo::Solo;
     if (auto* IA=Cast<AAIController>(P->GetController()))
         if (auto* F=GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>()) F->IniciarBot(IA);
+#if WITH_EDITOR
+    if(bEnsaiado)UE_LOG(LogTemp,Display,TEXT("E4_TESTE pouso %d erro=%.2fm z=%.1f"),Indice,FVector::Dist2D(DestinoProva,Local)*.01,Local.Z);
+#endif
     UE_LOG(LogTemp,Display,TEXT("CR_POUSO id=%d auto=%d local=%s"),Indice,bAutomatico,*Local.ToCompactString());
     P->ForceNetUpdate();
 }
@@ -158,6 +162,19 @@ void UCRVooComponent::Descer(float Dt)
         ServerSalto(true);
     }
     const bool bAberto=Estado==ECRVoo::Aberto;
+#if WITH_EDITOR
+    if(bAberto&&!bEnsaiado&&Indice>=1&&Indice<=6&&Cast<AAIController>(P->GetController())&&
+        (FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_05"))||FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_Final"))||FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_Jogo"))))
+    {
+        const double Y[]={940,1480,539,830,450,736};
+        bEnsaiado=true;Rumo=Olhar=-90;Avanco=Curva=0;
+        DestinoProva=UCRPontos::Dados()->Origem(Indice-1)+FVector(0,Y[Indice-1],100*UCRPontos::Dados()->Lugares[Indice-1].Altitude);
+        A=DestinoProva+FVector(0,11200,7000+Meio);
+        P->SetActorLocation(A,false,nullptr,ETeleportType::TeleportPhysics);
+        Posicao=A;
+        return;
+    }
+#endif
     if (bAberto)
     {
         Rumo=FRotator::NormalizeAxis(Rumo+Curva*DadosVoo->GiroGraus*Dt);
@@ -174,8 +191,9 @@ void UCRVooComponent::Descer(float Dt)
     if (!bAberto) V+=FRotationMatrix(Rot).GetUnitAxis(EAxis::Y)*Curva*1500*M->AirControl;
     V.Z=-Queda;
     FVector B=A+V*Dt;
-    B.X=FMath::Clamp(B.X,-98400.,98400.);
-    B.Y=FMath::Clamp(B.Y,-98400.,98400.);
+    const double Limite=UCRPontos::Ativo(GetWorld())?74700.:98400.;
+    B.X=FMath::Clamp(B.X,-Limite,Limite);
+    B.Y=FMath::Clamp(B.Y,-Limite,Limite);
     if (bPiso && Altura<=Queda*Dt+3)
     {
         Pousar(Hit.ImpactPoint+FVector(0,0,Meio));

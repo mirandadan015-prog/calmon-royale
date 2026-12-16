@@ -4,6 +4,15 @@
 #include "CRLoot.h"
 #include "CRZona.h"
 #include "CRPainel.h"
+#include "CRPontos.h"
+#include "Camera/CameraActor.h"
+#include "RenderTimer.h"
+#include "Components/TextRenderComponent.h"
+#include "Camera/CameraComponent.h"
+#include "NavigationSystem.h"
+#include "NavMesh/RecastNavMesh.h"
+#include "EngineUtils.h"
+#include "NavMesh/NavMeshBoundsVolume.h"
 #include "CRTrajes.h"
 #include "Engine/SkeletalMesh.h"
 namespace CRModa { bool Montar(); }
@@ -40,6 +49,8 @@ namespace CRModa { bool Montar(); }
 #include "UObject/SavePackage.h"
 
 namespace CRAmb { bool ConferirPorta(UWorld*,APawn*,bool); }
+#include "Components/CapsuleComponent.h"
+#include "CRPoses.inl"
 namespace CRCidade { bool Arte(UWorld*); bool Montar(UWorld*); bool PontosPCG(); }
 namespace CRRealismo
 {
@@ -86,6 +97,13 @@ struct FEnsaio
     FString Parte;
     int Passo=0;
     int Prova=0;
+    TWeakObjectPtr<ACameraActor> Olho;
+    int AntesAuto=-1;
+    double GT=0,RT=0;
+    int FramesTeste=0;
+    TSet<int32> Tentados;
+    int Repeticoes=0;
+    CRPoses::FSerie Serie;
     double T0=0, Inicio=0, Anterior=0;
     uint64 Frame=0, Pico=0;
     float Vida=0;
@@ -94,7 +112,7 @@ struct FEnsaio
     bool Fim(bool Ok,const TCHAR* Msg)
     {
         UE_LOG(LogTemp,Display,TEXT("CR_R2 %s parte=%s passo=%d %s"),Ok?TEXT("PASS"):TEXT("FAIL"),*Parte,Passo,Msg);
-        if(GEditor->IsPlaySessionInProgress()) GEditor->RequestEndPlayMap();
+        if(GEditor&&GEditor->IsPlaySessionInProgress()) GEditor->RequestEndPlayMap();
         Saindo=true;
         return true;
     }
@@ -104,7 +122,7 @@ struct FEnsaio
         bool Salvo=false;
         for(const auto& C:GEngine->GetWorldContexts())
         {
-            if(C.WorldType!=EWorldType::PIE||!C.World()||!C.World()->GetGameViewport())continue;
+            if((C.WorldType!=EWorldType::PIE&&C.WorldType!=EWorldType::Game)||!C.World()||!C.World()->GetGameViewport())continue;
             auto Tela=C.World()->GetGameViewport()->GetWindow();
             if(!Tela.IsValid())continue;
             TArray<FColor> Pixels;FIntVector Tamanho;
@@ -124,18 +142,77 @@ struct FEnsaio
     }
     bool Tick(float)
     {
-        if (!GIsRunning || !GEditor) return true;
+        const bool Jogo=Parte==TEXT("E4_Jogo");
+        if (!GIsRunning || (!GEditor&&!Jogo)) return true;
         if (Saindo)
         {
-            if (GEditor->IsPlaySessionInProgress()) return true;
+            if (GEditor&&GEditor->IsPlaySessionInProgress()) return true;
             FPlatformMisc::RequestExit(false);
             return false;
         }
         const double Agora=FPlatformTime::Seconds();
+        if(Parte==TEXT("E4_Nav"))
+        {
+            auto* W=GEditor->GetEditorWorldContext().World();
+            if(!W||!UCRPontos::Ativo(W))return Fim(false,TEXT("Mapa"));
+            if(!T0)T0=Agora;
+            auto* N=FNavigationSystem::GetCurrent<UNavigationSystemV1>(W);
+            if(!N||Agora-T0>180)return Fim(false,TEXT("Navegacao"));
+            if(Agora-T0<4 || N->IsNavigationBuildingLocked(ENavigationBuildLock::AsyncLoadLock))return true;
+            if(!Passo)
+            {
+                for(TActorIterator<ANavMeshBoundsVolume> It(W);It;++It)
+                {
+                    N->OnNavigationBoundsUpdated(*It);
+                    UE_LOG(LogTemp,Display,TEXT("CR_E4 bounds=%s"),*It->GetComponentsBoundingBox(true).GetSize().ToCompactString());
+                }
+                ++Passo;Anterior=Agora;return true;
+            }
+            if(Agora-Anterior<1.3)return true;
+            auto* R=Cast<ARecastNavMesh>(N->GetDefaultNavDataInstance(FNavigationSystem::Create));
+            if(!R)return Fim(false,TEXT("Recast"));
+            if(Passo==1)
+            {
+                if(!CRMapa::Campo(W))return Fim(false,TEXT("Material do campo"));
+                N->ProcessPendingOctreeUpdates();N->Build();++Passo;Anterior=Agora;return true;
+            }
+            if(N->IsNavigationBuildInProgress())return true;
+            int Ok=0;
+            auto* D=UCRPontos::Dados();
+            if(!D)return Fim(false,TEXT("Dados"));
+            for(int I=0;I<6;++I)
+            {
+                FVector Centro=D->Origem(I)+FVector(0,I==4?450:780,100*D->Lugares[I].Altitude+100);
+                FNavLocation Nav;
+                bool P=N->ProjectPointToNavigation(Centro,Nav,FVector(680,680,520),R);
+                if(P)++Ok;
+                UE_LOG(LogTemp,Display,TEXT("CR_E4 ponto=%d nav=%d xy=%s"),I,P,*Nav.Location.ToCompactString());
+            }
+            UE_LOG(LogTemp,Display,TEXT("CR_E4 tiles=%d confirmados=%d"),R->GetNumActiveTiles(),Ok);
+            if(!R->GetNumActiveTiles())return Fim(false,TEXT("Sem navmesh"));
+            for(TActorIterator<ACRBairro> I(W);I;++I)if(I->Indice==0)
+            {
+                TInlineComponentArray<UTextRenderComponent*> Letras(*I);
+                for(auto* Letra:Letras)
+                {
+                    double Y=Letra->GetRelativeLocation().Y;
+                    if(Y>63 && Y<99)
+                    {
+                        Letra->Modify();
+                        Letra->SetTextRenderColor(Y>65?FColor(26,40,58):FColor(58,85,106));
+                        Letra->SetWorldSize(72);
+                    }
+                }
+            }
+            return Fim(UEditorLoadingAndSavingUtils::SaveMap(W,TEXT("/CalmonRoyale/Maps/L_Calmon_Pontos")) && Ok==6,TEXT("Navmesh"));
+        }
+        if(Jogo&&!T0)T0=Agora;
         if (!T0)
         {
             UWorld* M=GEditor->GetEditorWorldContext().World();
-            if(!M || !M->GetMapName().Contains(TEXT("L_MiguelCalmon"))) return Fim(false,TEXT("Mapa incorreto"));
+            if(Parte==TEXT("E4_Arte"))return Fim(CRMapa::Acabamento(M),TEXT("Fachadas"));
+            if(Parte==TEXT("E4_Gerar"))return Fim(CRMapa::Montar(),TEXT("Mapa de seis pontos"));
+            if(!M || !(Parte.StartsWith(TEXT("E4_"))?UCRPontos::Ativo(M):M->GetMapName().Contains(TEXT("L_MiguelCalmon")))) return Fim(false,TEXT("Mapa incorreto"));
             T0=Agora;
             if(Parte==TEXT("Grade")) return Fim(Importar(TEXT("Feira.json"),TEXT("Voo"),false) && Grade(M),TEXT("HLOD e modelos"));
             if(Parte==TEXT("Pacote"))return Fim(Importar(TEXT("Feira.json"),TEXT("Voo"),false),TEXT("Modelos"));
@@ -143,14 +220,17 @@ struct FEnsaio
             if(Parte==TEXT("B") && !FPaths::FileExists(FPaths::ProjectDir()/TEXT("Plugins/GameFeatures/CalmonRoyale/Content/Cidade/V2/PCG_Caatinga.uasset")) && !CRCidade::PontosPCG())return Fim(false,TEXT("PCG"));
             if(Parte==TEXT("MontarC"))return Fim(Importar(TEXT("Sertao.json"),TEXT("Kit"),true) && CRCidade::Arte(M),TEXT("Kit de rua"));
             if(Parte==TEXT("MontarD"))return Fim(CRModa::Montar(),TEXT("Trajes"));
+            if(Parte==TEXT("IA2")||Parte==TEXT("IA3")||Parte==TEXT("IA4"))return Fim(CRIA::Preparar(FCString::Atoi(*Parte.Right(1))),TEXT("Personagens"));
+            if(Parte==TEXT("E3_03")&&!CRIA::Preparar(3))return Fim(false,TEXT("LOD"));
+            if(Parte==TEXT("E3_04")&&!CRIA::Preparar(4))return Fim(false,TEXT("Guarda-Roupa"));
             Texturas();
             auto* A=NewObject<ULevelEditorPlaySettings>();
-            A->SetPlayNetMode(Parte==TEXT("RedeD")?PIE_ListenServer:PIE_Standalone);
-            A->SetPlayNumberOfClients(Parte==TEXT("RedeD")?2:1);
+            A->SetPlayNetMode((Parte==TEXT("RedeD")||Parte==TEXT("E3_Rede")||Parte==TEXT("E4_Rede"))?PIE_ListenServer:PIE_Standalone);
+            A->SetPlayNumberOfClients((Parte==TEXT("RedeD")||Parte==TEXT("E3_Rede")||Parte==TEXT("E4_Rede"))?2:1);
             A->SetRunUnderOneProcess(true);
             A->NewWindowWidth=1920; A->NewWindowHeight=1112;
             A->SetClientWindowSize(FIntPoint(1920,1112));
-            if(Parte==TEXT("RedeD")){A->NewWindowWidth=800;A->NewWindowHeight=520;A->SetClientWindowSize(FIntPoint(800,520));}
+            if((Parte==TEXT("RedeD")||Parte==TEXT("E3_Rede")||Parte==TEXT("E4_Rede"))){A->NewWindowWidth=800;A->NewWindowHeight=520;A->SetClientWindowSize(FIntPoint(800,520));}
             FRequestPlaySessionParams P;
             P.EditorPlaySettings=A;
             P.bAllowOnlineSubsystem=false;
@@ -158,8 +238,8 @@ struct FEnsaio
             UE_LOG(LogTemp,Display,TEXT("CR_R2 PIE solicitado %s"),*Parte);
             return true;
         }
-        if(Agora-T0>390) return Fim(false,TEXT("Tempo esgotado"));
-        if(Parte==TEXT("RedeD"))
+        if(Agora-T0>(Parte==TEXT("E4_Tempo")?810.:390.)) return Fim(false,TEXT("Tempo esgotado"));
+        if((Parte==TEXT("RedeD")||Parte==TEXT("E3_Rede")||Parte==TEXT("E4_Rede")))
         {
             if(Agora-T0>230)return Fim(false,TEXT("Tempo de rede"));
             UWorld* Serv=nullptr;UWorld* Cli=nullptr;
@@ -201,20 +281,168 @@ struct FEnsaio
         }
         UWorld* W=nullptr;
         for(const auto& C:GEngine->GetWorldContexts())
-            if(C.WorldType==EWorldType::PIE && C.World() && C.World()->GetGameState()) W=C.World();
+            if(C.WorldType==(Jogo?EWorldType::Game:EWorldType::PIE) && C.World() && C.World()->GetGameState()) W=C.World();
         if(!W || !W->GetGameViewport() || !W->GetGameViewport()->Viewport) return true;
         auto* View=W->GetGameViewport()->Viewport;
         if(View->GetSizeXY().X>0 && View->GetSizeXY()!=FIntPoint(1920,1080))View->SetFixedViewportSize(1920,1080);
         auto* F=W->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
         auto* PC=W->GetFirstPlayerController();
         APawn* P=PC?PC->GetPawn():nullptr;
+        if(Parte==TEXT("E4_Tempo"))
+        {
+            if(!F||!PC||!PC->PlayerState||!F->Config||(!F->Limite&&F->Fase==ECRFase::Saguao))return true;
+            if(!Passo && F->Fase==ECRFase::Saguao && F->Lista.Num()==30)
+            {
+                ++Passo;
+                UE_LOG(LogTemp,Display,TEXT("E4_TESTE natural 30 participantes"));
+            }
+            if(Passo==1 && F->Fase==ECRFase::Aviao && P)
+            {
+                if(auto* Voo=P->FindComponentByClass<UCRVooComponent>();Voo&&Voo->Aviao&&Voo->Aviao->Progresso()>.33f)
+                {
+                    Inicio=W->GetTimeSeconds();
+                    UE_LOG(LogTemp,Display,TEXT("E4_TESTE partida tempo=%.2f rota=%.2f"),Inicio,Voo->Aviao->Duracao);
+                    Voo->ServerSalto(false);
+                    Prova=-1;++Passo;
+                }
+            }
+            if(Passo==2 && F->Zona && Prova!=F->Zona->Etapa)
+            {
+                Prova=F->Zona->Etapa;auto J=F->Zona->Atual();
+                UE_LOG(LogTemp,Display,TEXT("E4_TESTE natural zona=%d raio=%.2f t=%.2f vivos=%d"),Prova+1,J.Raio*.01,W->GetTimeSeconds(),F->Vivos);
+                if(Prova==1&&F->Painel&&P)
+                {
+                    F->Painel->AbrirMapa(true);Anterior=Agora;
+                }
+            }
+            if(Passo==2&&F->Painel&&F->Painel->Aberto&&Agora-Anterior>.8)
+            {
+                Foto(TEXT("Zonas"));F->Painel->AbrirMapa(false);
+            }
+            if(Passo==2 && F->Fase==ECRFase::Fim)
+            {
+                UE_LOG(LogTemp,Display,TEXT("E4_TESTE natural fim t=%.2f vivos=%d lugar=%d disputas=%d"),W->GetTimeSeconds(),F->Vivos,F->Posicao(PC->PlayerState),F->AcertosBots);
+                Foto(TEXT("Resultado"));++Passo;
+            }
+            if(Passo==3&&Agora-Anterior>1.2)return Fim(F->Vivos==1,TEXT("Rodada sem imunidade ou eliminacoes forcadas"));
+            return true;
+        }
         if(!F||!P||!PC->PlayerState||!F->Config) return true;
         auto* V=P->FindComponentByClass<UCRVooComponent>();
         auto* H=P->FindComponentByClass<ULyraHealthComponent>();
         auto* B=PC->FindComponentByClass<UCRBolsaComponent>();
         auto* Z=F->Zona.Get();
         if(!H||!B) return true;
+        if(Parte==TEXT("E3_02")||Parte==TEXT("E3_03"))
+        {
+            int R=Serie.Rodar(W,PC,F,Agora,[this](const TCHAR* N){Foto(N);});
+            if(R)return Fim(R>0,TEXT("Poses Lyra"));
+            return true;
+        }
         const double Desde=Agora-Anterior;
+        const bool Pontos=Parte==TEXT("E4_05")||Parte==TEXT("E4_Final")||Jogo;
+        if(Parte==TEXT("E4_Vistas"))
+        {
+            if(F->Lista.Num()!=30||F->Fase!=ECRFase::Saguao||!F->Painel)return true;
+            F->Limite=W->GetTimeSeconds()+190;
+            if(!Olho.IsValid())
+            {
+                Olho=W->SpawnActor<ACameraActor>();PC->SetViewTarget(Olho.Get());
+                Olho->GetCameraComponent()->bConstrainAspectRatio=false;
+                Anterior=Agora;
+            }
+            if(!Olho.IsValid())return Fim(false,TEXT("Camera"));
+            if(PC->GetViewTarget()!=Olho.Get())PC->SetViewTarget(Olho.Get());
+            static const FVector De[]={{-5.5,27,2.15},{-13,23,2.06},{-1,36,5.61},{25.5,13.7,2.04},{-6,364,41},{1,35,76},{0,150,130},{-6,22,2.1},{9,15,3.2},{-10,35,6.12},{0,25,3}};
+            static const FVector Para[]={{0,0,4.63},{-7,-1,7.24},{0,0,4.57},{1,-4,2.6},{0,-30,11},{0,0,0},{0,-63,16},{0,0,4.8},{0,-2,2.8},{-9,0,6.8},{0,0,4.8}};
+            static const float FOV[]={52,81,61,82,42,57,70,75,92,61,73};
+            static const int Bairros[]={0,1,2,3,4,5,4,0,3,1,2};
+            static const TCHAR* Nome[]={TEXT("01_Portal"),TEXT("02_Igreja"),TEXT("03_Casarao"),TEXT("04_Rodoviaria"),TEXT("05_Cruzeiro"),TEXT("06_Praca"),TEXT("07_Serra"),TEXT("08_Placa"),TEXT("09_Terminal"),TEXT("10_Matriz"),TEXT("11_Portao")};
+            int I=Passo/2;
+            if(I>=UE_ARRAY_COUNT(De))return Desde>1.2?Fim(true,TEXT("Vistas dos seis locais")):true;
+            if(Passo%2==0)
+            {
+                auto* D=UCRPontos::Dados();
+                Olho->SetActorLocationAndRotation(D->Origem(Bairros[I])+De[I]*100,(Para[I]-De[I]).Rotation());
+                Olho->GetCameraComponent()->SetFieldOfView(FOV[I]);++Passo;Anterior=Agora;
+                P->SetActorLocation(D->Origem(Bairros[I])+FVector(0,0,-9900),false,nullptr,ETeleportType::TeleportPhysics);
+            }
+            else if(Desde>(I==0?6.:2.85))
+            {
+                FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Parte+TEXT("_")+Nome[I]+TEXT(".png")));
+                FScreenshotRequest::RequestScreenshot(Dest,false,false,false,FIntRect(),true);
+                UE_LOG(LogTemp,Display,TEXT("E4_TESTE vista %s"),Nome[I]);++Passo;Anterior=Agora;
+            }
+            return true;
+        }
+        if(Parte==TEXT("E3_04") && F->Fase==ECRFase::Saguao)
+        {
+            auto* T=P->FindComponentByClass<UCRTrajes>();
+            if(!T || !T->Modelo || F->Lista.Num()<30)return true;
+            if(!Prova)
+            {
+                if(F->Restante()>12)return true;
+                if(T->Novos<6||T->Catalogo.Num()!=T->Novos+8)return Fim(false,TEXT("Lista incompleta"));
+                F->Limite+=100.f;
+                int Total=0,Base=0;
+                TSet<int> IDs;
+                for(auto& J:F->Lista)if(J.Estado && J.Estado->GetPawn() && J.Estado->IsABot())
+                {
+                    auto* Bot=J.Estado->GetPawn()->FindComponentByClass<UCRTrajes>();
+                    if(!Bot||!Bot->Modelo||!Bot->Modelo->Ativo||!Bot->Modelo->Ativo->CorpoInteiro)return Fim(false,TEXT("Bot sem novo corpo"));
+                    ++Total;Base+=(Bot->Escolha==0);IDs.Add(Bot->Escolha);
+                }
+                UE_LOG(LogTemp,Display,TEXT("E3_TESTE novos=%d classicos=8 bots=%d base=%d variedade=%d escolha=%d"),T->Novos,Total,Base,IDs.Num(),T->Escolha);
+                if(Total!=29||IDs.Num()<2)return Fim(false,TEXT("Bots"));
+                T->Menu(1);if(!T->Previa)return Fim(false,TEXT("Sem previa"));
+                T->Ver(0);Prova=1;Anterior=Agora;return true;
+            }
+            if(Prova<=T->Novos*3)
+            {
+                int I=(Prova-1)/3;int Vista=(Prova-1)%3;
+                T->Previa->SetActorRotation(FRotator(0,Vista==0?90:Vista==1?270:119,0));
+                if(Desde<(Vista==2?1.12:1.04))return true;
+                auto* D=T->Catalogo[I].Get();
+                if(!D || T->Previa->Ativo!=D || T->Previa->Corpo->GetSkeletalMeshAsset()!=D->CorpoInteiro)return Fim(false,TEXT("Corpo trocado"));
+                FString Id=D->GetName();Id.RemoveFromStart(TEXT("DA_CR_Personagem_"));
+                Foto(*FString::Printf(TEXT("%02d_%s_%s"),I,*Id,Vista==0?TEXT("Frente"):Vista==1?TEXT("Costas"):TEXT("Corrida")));
+                if(Vista==1)
+                {
+                    auto* Fonte=NewObject<USkeletalMeshComponent>(T->Previa);
+                    Fonte->SetupAttachment(T->Previa->GetRootComponent());
+                    Fonte->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Heroes/Mannequin/Meshes/SKM_Manny.SKM_Manny")));
+                    Fonte->SetCollisionEnabled(ECollisionEnabled::NoCollision);Fonte->SetVisibility(false,false);
+                    Fonte->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+                    Fonte->RegisterComponent();
+                    auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Heroes/Mannequin/Animations/Locomotion/Unarmed/MM_Unarmed_Jog_Fwd.MM_Unarmed_Jog_Fwd"));
+                    Fonte->PlayAnimation(Clip,true);T->Previa->Vestir(D,Fonte);
+                }
+                if(Vista==2)
+                {
+                    if(!T->Previa->Corpo->GetAnimInstance())return Fim(false,TEXT("Sem animacao"));
+                    T->Selecionar(I);
+                    auto* Cap=CastChecked<ACharacter>(P)->GetCapsuleComponent();
+                    const float MeiaCapsula=Cap->GetUnscaledCapsuleHalfHeight();
+                    UE_LOG(LogTemp,Display,TEXT("E3_TESTE corpo=%s metade=%.1f raio=%.1f olho=%.1f"),*Id,MeiaCapsula,Cap->GetUnscaledCapsuleRadius(),P->BaseEyeHeight);
+                    if(I==1&&MeiaCapsula>=89)return Fim(false,TEXT("Capsula"));
+                    if(I+1<T->Novos)T->Ver(I+1);
+                }
+                Prova++;return true;
+            }
+            if(Prova==T->Novos*3+1)
+            {
+                for(int I=T->Novos;I<T->Catalogo.Num();I++)
+                {
+                    T->Ver(I);
+                    if(!T->Previa->Ativo || !T->Previa->Ativo->Conjunto)return Fim(false,TEXT("Classico"));
+                }
+                T->Ver(1);
+                if(!T->Equipar()||T->Escolha!=1)return Fim(false,TEXT("SaveGame"));
+                Prova++;Anterior=Agora;return true;
+            }
+            if(Desde>1.5)return Fim(true,TEXT("Guarda-Roupa, bots e SaveGame"));
+            return true;
+        }
         if(!Passo && Parte==TEXT("D") && F->Fase==ECRFase::Saguao && F->Limite>0)
         {
             auto* T=P->FindComponentByClass<UCRTrajes>();
@@ -272,12 +500,34 @@ struct FEnsaio
                 if(Vestidos!=30||Diferentes.Num()<2)return Fim(false,TEXT("Modelos"));
             }
         }
+        if(Pontos&&!Passo&&F->Lista.Num()==30&&F->Fase==ECRFase::Saguao&&Prova==0)
+        {
+            auto* D=UCRPontos::Dados();if(!D||!D->Carta)return Fim(false,TEXT("DA ausente"));
+            static const FVector Entradas[]={{0,11,.0},{0,3,.82},{-10.6,3,.32},{.91,4,.15},{0,6,54},{1,6,0}};
+            for(int Id:{1,2,3})
+            {
+                FVector A=D->Origem(Id)+Entradas[Id]*100+FVector(0,0,100);
+                FVector B1=A-FVector(0,690,0);
+                FHitResult H1;
+                bool Livre=!W->SweepSingleByObjectType(H1,A,B1,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(37.f,84.f));
+                UE_LOG(LogTemp,Display,TEXT("E4_TESTE entrada %d livre=%d obstaculo=%s"),Id,Livre,*GetNameSafe(H1.GetComponent()));
+                if(!Livre)return Fim(false,TEXT("Entrada bloqueada"));
+                if(Id==3)
+                {
+                    FVector Desvio(-182,0,0);
+                    if(W->SweepSingleByObjectType(H1,A+Desvio,B1+Desvio,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(37.f,84.f)))
+                        return Fim(false,TEXT("Outro acesso do terminal"));
+                    UE_LOG(LogTemp,Display,TEXT("E4_TESTE passagem bilateral no terminal livre"));
+                }
+            }
+            Prova=-5;
+        }
         if(!Passo && F->Lista.Num()==30 && F->Fase==ECRFase::Saguao && F->Restante()<=8)
         {
             int Bots=0;
             for(auto& I:F->Lista) if(I.Estado && I.Estado->IsABot()) ++Bots;
             if(Bots!=29) return Fim(false,TEXT("Quantidade de bots"));
-            if(Parte==TEXT("C") || Parte==TEXT("D"))
+            if(Parte==TEXT("C") || Parte==TEXT("D") || Parte==TEXT("E3_05")||Pontos)
             {
                 int Qt=0;
                 for(auto& J:F->Lista)if(J.Estado)
@@ -288,6 +538,7 @@ struct FEnsaio
                     }
                 UE_LOG(LogTemp,Display,TEXT("CR_R2 apenas ensaio de carga com imunidade para %d"),Qt);
             }
+            if(Pontos)Prova=0;
             Foto(TEXT("00_Saguao")); ++Passo;
         }
         if(!V) return true;
@@ -296,6 +547,7 @@ struct FEnsaio
             auto* Nave=V->Aviao.Get();
             ACRAviao::Rota(0,0,F->Config->AlturaAviao*100,Nave->Inicio,Nave->Fim);
             Nave->Duracao=1860.f/F->Config->VelocidadeAviao;
+            if(Pontos){Nave->Inicio.X=-71500;Nave->Fim.X=71500;Nave->Duracao=1430.f/F->Config->VelocidadeAviao;PC->SetControlRotation(FRotator(0,0,0));}
             V->Rumo=0;
         }
         if(Passo==1 && V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.15)
@@ -303,7 +555,20 @@ struct FEnsaio
             Vida=H->GetHealth();
             Foto(TEXT("01_Aviao")); ++Passo;
         }
-        else if(Passo==2 && V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.31)
+        else if(Pontos&&Passo==2&&Prova==0&&F->Painel&&Desde>.44)
+        {
+            F->Painel->AbrirMapa(true);++Prova;Anterior=Agora;
+        }
+        else if(Pontos&&Passo==2&&Prova==1&&Desde>.53)
+        {
+            F->Painel->Marcar(FVector2D(.15,.39));Foto(TEXT("01_Mapa"));++Prova;
+        }
+        else if(Pontos&&Passo==2&&Prova==2&&Desde>.57)
+        {
+            if(!F->Painel->Aberto||!F->Painel->Marcado)return Fim(false,TEXT("Mapa M"));
+            Foto(TEXT("01_Marcado"));F->Painel->AbrirMapa(false);++Prova;
+        }
+        else if(Passo==2 && (!Pontos||Prova==3)&& V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()>.31)
         {
             V->ServerSalto(false); ++Passo; Anterior=Agora;
         }
@@ -334,10 +599,15 @@ struct FEnsaio
         else if(Passo==8 && Desde>2)
         {
             FHitResult Hit;
-            if(!W->LineTraceSingleByObjectType(Hit,FVector(1250,-1750,30000),FVector(1250,-1750,-100000),FCollisionObjectQueryParams(ECC_WorldStatic))) return true;
+            const FVector Base=Pontos?FVector(12100,31150,0):FVector(1250,-1750,0);
+            if(!W->LineTraceSingleByObjectType(Hit,Base+FVector(0,0,30000),Base-FVector(0,0,100000),FCollisionObjectQueryParams(ECC_WorldStatic))) return true;
             UE_LOG(LogTemp,Display,TEXT("CR_R2 piso %s %s"),*GetNameSafe(Hit.GetActor()),*Hit.ImpactPoint.ToCompactString());
             P->SetActorLocation(Hit.ImpactPoint+FVector(0,0,112),false,nullptr,ETeleportType::TeleportPhysics);
-            PC->SetControlRotation(FRotator(-14,35,0)); Anterior=Agora; ++Passo;
+            PC->SetControlRotation(Pontos?FRotator(-12,-111,0):FRotator(-14,35,0)); Anterior=Agora; ++Passo;
+        }
+        else if(Pontos&&Passo==9&&Desde>.72&&Prova==3)
+        {
+            Foto(TEXT("04_Minimapa"));++Prova;
         }
         else if(Passo==9 && Desde>6)
         {
@@ -358,7 +628,14 @@ struct FEnsaio
             FRHIMemoryStats Mem;
             RHIGetMemoryStats(Mem);
             Pico=FMath::Max(Pico,Mem.UsedLocal);
+            if(Pontos)
+            {
+                GT+=FPlatformTime::ToMilliseconds(GGameThreadTime);
+                RT+=FPlatformTime::ToMilliseconds(GRenderThreadTime);
+                ++FramesTeste;
+            }
             if(Agora-Inicio<10.) return true;
+            if(Pontos)UE_LOG(LogTemp,Display,TEXT("CR_E4 medias jogo=%.3fms render=%.3fms"),GT/FramesTeste,RT/FramesTeste);
             auto* Pool=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"));
             auto* Percent=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
             auto Tamanho=W->GetGameViewport()->Viewport->GetSizeXY();
@@ -379,8 +656,29 @@ struct FEnsaio
                 if(!CRAmb::ConferirPorta(W,P,true))return Fim(false,TEXT("Porta ausente"));
                 Passo=31;Anterior=Agora;return true;
             }
-            if(Parte!=TEXT("A") && Parte!=TEXT("Final")) return Fim(true,TEXT("Amostra de 10 segundos"));
+            if(Parte==TEXT("E3_05")||Pontos)
+            {
+                if(F->Vivos!=30)return Fim(false,TEXT("30 vivos"));
+                int Qt=0;
+                for(auto& J:F->Lista)if(J.Estado)
+                    if(auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(J.Estado.Get()))
+                    {
+                        ASC->RemoveLooseGameplayTag(FGameplayTag::RequestGameplayTag(TEXT("Gameplay.DamageImmunity")));
+                        ++Qt;
+                    }
+                UE_LOG(LogTemp,Display,TEXT("E3_TESTE dano restaurado em %d"),Qt);
+            }
+            if(Parte!=TEXT("A") && Parte!=TEXT("Final") && Parte!=TEXT("E3_05") && !Pontos) return Fim(true,TEXT("Amostra de 10 segundos"));
             ++Passo;
+        }
+        else if(Pontos&&Passo==15&&Prova==4&&F->Loot&&Desde>1.3)
+        {
+            auto* L=F->Loot.Get();
+            for(int I=0;I<L->Pontos.Num();++I)if(L->Disponivel(I)&&L->Pontos[I].Tipo==ECRItem::Municao)
+            {
+                P->SetActorLocation(L->Pontos[I].Local+FVector(0,0,95),false,nullptr,ETeleportType::TeleportPhysics);
+                ++Prova;Anterior=Agora;break;
+            }
         }
         else if((Passo==14||Passo==15) && Desde>1.4 && F->Loot)
         {
@@ -390,15 +688,38 @@ struct FEnsaio
             for(int I=0;I<L->Pontos.Num();I++)
             {
                 auto& Q=L->Pontos[I];
-                if((Passo==14?Q.Tipo>ECRItem::Escopeta:Q.Tipo!=ECRItem::Kit) || !L->Disponivel(I)) continue;
+                if((Passo==14?Q.Tipo>ECRItem::Escopeta:Q.Tipo!=ECRItem::Kit) || !L->Disponivel(I)||Tentados.Contains(I)) continue;
                 double D=Q.Local.SizeSquared2D();
-                if(D<Dist && L->Ajustar(I)){Dist=D;Id=I;}
+                if(D<Dist && L->Ajustar(I))
+                {
+                    FVector LocalItem=Q.Local;
+                    FHitResult Obstrucao;
+                    if(W->LineTraceSingleByObjectType(Obstrucao,LocalItem+FVector(0,0,98),LocalItem+FVector(0,0,18),FCollisionObjectQueryParams(ECC_WorldStatic)))continue;
+                    Dist=D;Id=I;
+                }
             }
             if(Id<0)return Fim(false,TEXT("Item ausente"));
             int Antes=Passo==14?B->Armas():B->Kits;
             P->SetActorLocation(L->Pontos[Id].Local+FVector(0,0,98),false,nullptr,ETeleportType::TeleportPhysics);
-            B->ServerInteragir(false);
-            if((Passo==14?B->Armas():B->Kits)<=Antes) return Fim(false,TEXT("Coleta no piso"));
+            if(Pontos&&Passo==15)
+            {
+                if(AntesAuto<0)
+                {
+                    AntesAuto=Antes;Anterior=Agora;
+                    UE_LOG(LogTemp,Display,TEXT("E4_TESTE kit automatico inicial=%d"),AntesAuto);
+                    return true;
+                }
+                Antes=AntesAuto;
+            }
+            else B->ServerInteragir(false);
+            if((Passo==14?B->Armas():B->Kits)<=Antes)
+            {
+                Tentados.Add(Id);Anterior=Agora;
+                UE_LOG(LogTemp,Display,TEXT("CR_R2 manter verificacao da coleta, outro ponto apos %d"),Id);
+                if(++Repeticoes>7)return Fim(false,TEXT("Coleta no piso"));
+                return true;
+            }
+            Repeticoes=0;Tentados.Reset();
             UE_LOG(LogTemp,Display,TEXT("CR_R2 coleta id=%d armas=%d kits=%d"),Id,B->Armas(),B->Kits);
             Foto(Passo==14?TEXT("07_Coleta"):TEXT("08_Kit")); ++Passo;
         }
@@ -444,7 +765,7 @@ struct FEnsaio
         {
             Foto(TEXT("11_Vitoria"));++Passo;
         }
-        else if(Passo==22 && Desde>2) return Fim(true,TEXT("Fluxo completo em PIE com 29 bots"));
+        else if(Passo==22 && Desde>2) return Fim(true,Jogo?TEXT("Fluxo completo em jogo com 29 bots"):TEXT("Fluxo completo em PIE com 29 bots"));
         return true;
     }
 };

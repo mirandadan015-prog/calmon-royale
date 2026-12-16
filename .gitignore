@@ -7,3 +7,13 @@ DerivedDataCache/
 *.pdb
 __pycache__/
 *.pyc
+
+# Calmon E5
+*.blend*
+*.fbx
+*.utrace
+*.ucache
+*.log
+CalmonRoyale_Fontes/Etapa5/TexturasFonte/
+CalmonRoyale_Fontes/Locais_Fotos/
+CalmonRoyale_Fontes/Prints/*.png

@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "CRTrajes.generated.h"
 
+class UAnimInstance;
 class USkeletalMeshComponent;
 class USkeletalMesh;
 class UPoseableMeshComponent;
@@ -25,6 +26,9 @@ public:
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") ECRRaridadeTraje Raridade;
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TObjectPtr<USkeletalMesh> Corpo;
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TObjectPtr<USkeletalMesh> Conjunto;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Personagem") TObjectPtr<USkeletalMesh> CorpoInteiro;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Personagem") TSubclassOf<UAnimInstance> AnimBP;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Personagem") float Altura=180.f;
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TMap<FName,FString> Pecas;
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TArray<TObjectPtr<UMaterialInterface>> Materiais;
     UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Arte") TArray<FLinearColor> Cores;
@@ -38,6 +42,7 @@ class UCRGuardaRoupaSave : public USaveGame
     GENERATED_BODY()
 public:
     UPROPERTY(SaveGame) uint8 Traje=0;
+    UPROPERTY(SaveGame) FName Codigo;
 };
 
 UCLASS()
@@ -86,11 +91,14 @@ public:
     void Ver(int Id);
     bool Equipar();
     void Instalar();
+    int Novos=0;
     int MenuAtual=0;
     int Destaque=0;
     bool Instalado=false;
     bool Carregou=false;
     bool Cursor=false;
+    float MeiaBase=0.f,RaioBase=0.f,Olho=0.f,Agacha=0.f;
+    FVector OrigemMalha=FVector::ZeroVector;
     float Proximo=0.f;
     float Ultimo=-10.f;
 };

@@ -1,4 +1,6 @@
 #include "Engine/World.h"
+#include "CRTrajes.h"
+#include "CRPontos.h"
 #include "EngineUtils.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/Level.h"
@@ -46,11 +48,12 @@ void Iniciar(UWorld* W)
     if(!W||W->GetNetMode()==NM_DedicatedServer)return;
     Mundos.Add(W);
     bool Alto=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"));
-    float Hora=15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
+    const bool Novo=UCRPontos::Ativo(W);
+    float Hora=Novo?14.0f:15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
     auto* Sol=Obter<UDirectionalLightComponent>(W);
     Sol->SetMobility(EComponentMobility::Movable);
-    Sol->SetWorldRotation(FRotator(-70.*FMath::Cos((Hora-12.)*PI/12.),(15.5-Hora)*15.-14.,0));
-    Sol->SetAtmosphereSunLight(true);Sol->SetIntensity(9.8f);
+    Sol->SetWorldRotation(FRotator(-70.*FMath::Cos((Hora-12.)*PI/12.),Novo?-55.:(15.5-Hora)*15.-14.,0));
+    Sol->SetAtmosphereSunLight(true);Sol->SetIntensity(Novo?8.4f:9.8f);
     Sol->SetLightColor(FLinearColor(1,.91f,.78f));
     Sol->SetDynamicShadowDistanceMovableLight(Alto?18000:6300);Sol->SetDynamicShadowCascades(Alto?3:2);
     Obter<USkyAtmosphereComponent>(W);
@@ -60,19 +63,19 @@ void Iniciar(UWorld* W)
     Nuvem->SetTracingMaxDistance(45.f);
     auto* Luz=Obter<USkyLightComponent>(W);
     Luz->SetMobility(EComponentMobility::Movable);Luz->SetRealTimeCaptureEnabled(false);
-    Luz->SetIntensity(1.15f);Luz->RecaptureSky();
+    Luz->SetIntensity(Novo?1.48f:1.15f);Luz->RecaptureSky();
     auto* Poeira=Obter<UExponentialHeightFogComponent>(W);
-    Poeira->SetFogDensity(.009f);Poeira->SetFogHeightFalloff(.21f);
-    Poeira->SetStartDistance(3100.f);Poeira->SetFogInscatteringColor(FLinearColor(.55f,.46f,.31f));
+    Poeira->SetFogDensity(Novo?.014f:.009f);Poeira->SetFogHeightFalloff(Novo?.039f:.21f);
+    Poeira->SetStartDistance(3100.f);Poeira->SetFogInscatteringColor(Novo?FLinearColor(.34f,.55f,.77f):FLinearColor(.55f,.46f,.31f));
     auto* V=W->SpawnActor<APostProcessVolume>();V->bUnbound=true;V->Priority=70;
     auto& PP=V->Settings;
-    PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=.18f;
+    PP.bOverride_AutoExposureBias=true;PP.AutoExposureBias=Novo?-.24f:.18f;
     PP.bOverride_AutoExposureSpeedDown=true;PP.AutoExposureSpeedDown=1.3f;
     PP.bOverride_AutoExposureSpeedUp=true;PP.AutoExposureSpeedUp=2.8f;
     PP.bOverride_BloomIntensity=true;PP.BloomIntensity=.16f;
     PP.bOverride_MotionBlurAmount=true;PP.MotionBlurAmount=.085f;
     PP.bOverride_ColorGain=true;PP.ColorGain=FVector4(1.03,1.,.967,1.);
-    PP.bOverride_ColorSaturation=true;PP.ColorSaturation=FVector4(1.,1.,1.,.97);
+    PP.bOverride_ColorSaturation=true;PP.ColorSaturation=Novo?FVector4(1.05,1.1,1.22,1.04):FVector4(1.,1.,1.,.97);
     PP.bOverride_DynamicGlobalIlluminationMethod=true;
     PP.DynamicGlobalIlluminationMethod=Alto?EDynamicGlobalIlluminationMethod::Lumen:EDynamicGlobalIlluminationMethod::None;
     UE_LOG(LogTemp,Display,TEXT("CR_AMBIENTE hora=%.2f nuvem=%s sol=%s"),Hora,*Nuvem->GetName(),*Sol->GetName());
@@ -116,19 +119,44 @@ void Atualizar(UWorld* W)
     auto* E=Mundos.Find(W);if(!E)return;
     auto* PC=W->GetFirstPlayerController();APawn* P=PC?PC->GetPawn().Get():nullptr;if(!P)return;
     FVector Local=P->GetActorLocation();
-    if(++E->Passos%8==0)
+    const bool Novo=UCRPontos::Ativo(W);
+    if(++E->Passos%(Novo?3:8)==0)
     {
         for(TActorIterator<ACharacter> I(W);I;++I)
             if(!I->IsLocallyControlled()||!I->IsPlayerControlled())
             {
-                const bool Distante=FVector::DistSquared(Local,I->GetActorLocation())>FMath::Square(9500.);
+                const double D2=FVector::DistSquared(Local,I->GetActorLocation());
+                const bool Distante=D2>FMath::Square(Novo?4700.:8000.);
+                auto* T=I->FindComponentByClass<UCRTrajes>();
+                bool NaTela=false;
+                if(T && IsValid(T->Modelo) && T->Modelo->Ativo && T->Modelo->Ativo->CorpoInteiro)
+                {
+                    auto* Corpo=T->Modelo->Corpo.Get();
+                    NaTela=Corpo->WasRecentlyRendered(.45f);
+                    const int Nivel=D2>FMath::Square(11500.)?4:D2>FMath::Square(5500.)?3:D2>FMath::Square(2400.)?2:0;
+                    if(Corpo->GetForcedLOD()!=Nivel)Corpo->SetForcedLOD(Nivel);
+                    Corpo->SetCastShadow(D2<FMath::Square(4400.));
+                    Corpo->SetComponentTickInterval(Distante?(Novo?.19f:.1f):Nivel>1?.05f:0.f);
+                    Corpo->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+                }
                 if(W->GetNetMode()==NM_Standalone && I->GetController() && !I->IsPlayerControlled())
                 {
-                    I->GetCharacterMovement()->SetComponentTickInterval(Distante?.066f:0.f);
+                    if(Novo)
+                    {
+                        I->SetActorTickInterval(Distante?.135f:0.f);
+                        I->GetCharacterMovement()->bAlwaysCheckFloor=!Distante;
+                        if(T && T->Modelo && T->Modelo->Corpo && !T->Modelo->Acao)
+                        {
+                            const bool Longo=D2>FMath::Square(20500.);
+                            auto* Corpo=T->Modelo->Corpo.Get();
+                            if(Longo)Corpo->SetComponentTickInterval(.285f);
+                        }
+                    }
+                    I->GetCharacterMovement()->SetComponentTickInterval(Distante?(Novo?.16f:.075f):0.f);
                     if(auto* Bot=Cast<AAIController>(I->GetController()))
                     {
-                        Bot->SetActorTickInterval(Distante?.075f:0.f);
-                        if(auto* IA=Bot->GetBrainComponent())IA->SetComponentTickInterval(Distante?.09f:0.f);
+                        Bot->SetActorTickInterval(Distante?(Novo?.145f:.075f):0.f);
+                        if(auto* IA=Bot->GetBrainComponent())IA->SetComponentTickInterval(Distante?(Novo?.19f:.09f):0.f);
                     }
                 }
                 TInlineComponentArray<USkeletalMeshComponent*> Partes(*I);
@@ -137,8 +165,9 @@ void Atualizar(UWorld* W)
                     C->bEnableUpdateRateOptimizations=true;
                     if(W->GetNetMode()==NM_Standalone && !I->IsPlayerControlled())
                     {
-                        C->SetComponentTickInterval(Distante?.1f:0.f);
-                        C->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::OnlyTickMontagesWhenNotRendered;
+                        C->SetComponentTickInterval(Distante?(Novo?.18f:.1f):0.f);
+                        C->VisibilityBasedAnimTickOption=(NaTela||D2<FMath::Square(3400.))?
+                            EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones:EVisibilityBasedAnimTickOption::OnlyTickMontagesWhenNotRendered;
                     }
                     C->SetCastShadow(FVector::DistSquared(Local,I->GetActorLocation())<FMath::Square(4300.));
                 }

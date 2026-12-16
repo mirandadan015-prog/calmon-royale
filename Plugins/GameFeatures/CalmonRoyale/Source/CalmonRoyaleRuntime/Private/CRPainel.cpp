@@ -10,6 +10,7 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
 
+#include "CRAtlas.inl"
 TSharedRef<SWidget> UCRPainel::RebuildWidget()
 {
     return SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
@@ -33,6 +34,7 @@ TSharedRef<SWidget> UCRPainel::RebuildWidget()
 void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
 {
     if (!Contador || !Resultado || !GetOwningPlayer()) return;
+    if(UCRPontos::Ativo(GetWorld()))Navegar(F);
     const TCHAR* Nomes[]={TEXT("Saguão"),TEXT("Avião da Feira"),TEXT("Queda"),TEXT("Combate"),TEXT("Resultado")};
     FString Linha=FString::Printf(TEXT("%s   •   %d vivos"),Nomes[int32(F.Fase)],F.Vivos);
     if (F.Limite>0) Linha+=FString::Printf(TEXT("   %ds"),FMath::CeilToInt(F.Restante()));
@@ -51,6 +53,8 @@ void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
     if (F.Loot && F.Fase!=ECRFase::Fim)
         if (auto* Bolsa=GetOwningPlayer()->FindComponentByClass<UCRBolsaComponent>())
             Linha+=FString::Printf(TEXT("\n[E] Pegar ou abrir   [H] Kit ×%d%s"),Bolsa->Kits,Bolsa->bColete?TEXT("   •   Colete de Couro"):TEXT(""));
+    if(Carta)
+        if(auto* Bolsa=GetOwningPlayer()->FindComponentByClass<UCRBolsaComponent>();Bolsa&&Bolsa->Foco())Linha+=TEXT("\nSerra • Precisão");
     if(F.Fase==ECRFase::Saguao)Linha+=TEXT("\n[G] Guarda-Roupa    [J] Gestos");
     else if(F.Fase==ECRFase::Combate)Linha+=TEXT("\n[J] Gestos");
     const int32 Lugar=F.Posicao(GetOwningPlayer()->PlayerState);
@@ -61,6 +65,7 @@ void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
         Texto+=FString::Printf(TEXT("#%d de %d"),Lugar,F.Lista.Num());
     }
     else if (Lugar==INDEX_NONE && F.Fase!=ECRFase::Saguao) Texto=TEXT("Aguarde a próxima rodada");
+    Contador->SetVisibility(Aberto?EVisibility::Collapsed:EVisibility::HitTestInvisible);
     Contador->SetText(FText::FromString(Linha));
     Resultado->SetText(FText::FromString(Texto));
 }

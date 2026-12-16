@@ -2,6 +2,7 @@
 #include "CRConfigPartida.h"
 #include "CRTrajes.h"
 #include "CRPainel.h"
+#include "CRPontos.h"
 #include "CRDanoVisual.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -45,7 +46,7 @@ static void Aplicar(UWorld* Mundo)
     {
         if(auto* C=IConsoleManager::Get().FindConsoleVariable(Chave))C->Set(Nivel,ECVF_SetByGameOverride);
     };
-    Valor(TEXT("r.Streaming.PoolSize"),Alto?1000:576);
+    Valor(TEXT("r.Streaming.PoolSize"),Alto?1000:420);
     Valor(TEXT("r.Streaming.LimitPoolSizeToVRAM"),1);
     Valor(TEXT("r.ScreenPercentage"),Alto?83:60);
     Valor(TEXT("r.Shadow.Virtual.Enable"),0);
@@ -61,8 +62,27 @@ static void Aplicar(UWorld* Mundo)
     Valor(TEXT("r.VolumetricCloud"),1);
     Valor(TEXT("r.VolumetricCloud.ViewRaySampleCountMax"),Alto?72:24);
     Valor(TEXT("r.VolumetricCloud.Shadow.ViewRaySampleMaxCount"),Alto?8:3);
-    Valor(TEXT("r.AntiAliasingMethod"),4);
-    Valor(TEXT("r.Streaming.MaxTempMemoryAllowed"),48);
+    const bool Leve=UCRPontos::Ativo(Mundo)&&!Alto;
+    Valor(TEXT("r.AntiAliasingMethod"),Leve?2:4);
+    if(Leve)
+    {
+        Valor(TEXT("r.TemporalAA.Upsampling"),1);
+        Valor(TEXT("r.TemporalAA.Quality"),1);
+        Valor(TEXT("r.DistanceFieldAO"),0);
+        Valor(TEXT("r.MotionBlurQuality"),0);
+        Valor(TEXT("r.Streaming.PoolSize"),370);
+        Valor(TEXT("r.BloomQuality"),2);
+    }
+    Valor(TEXT("r.Streaming.MaxTempMemoryAllowed"),36);
+    if(!Alto)
+    {
+        Valor(TEXT("r.RenderTargetPoolMin"),205);
+        Valor(TEXT("r.Streaming.MaxEffectiveScreenSize"),1080);
+        Valor(TEXT("r.Shadow.CSM.MaxCascades"),1);
+        Valor(TEXT("r.Shadow.MaxCSMResolution"),896);
+        Valor(TEXT("r.VolumetricCloud.ViewRaySampleCountMax"),18);
+        Valor(TEXT("r.TSR.ShadingRejection.Flickering"),0);
+    }
     UE_LOG(LogTemp,Display,TEXT("CR_GRAFICOS nivel=%d pool=%d"),Scalability::GetQualityLevels().TextureQuality,IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"))->GetInt());
 }
 static void Detalhes(ULevel* Nivel, UWorld* Mundo)
@@ -150,6 +170,17 @@ void UCRFluxoPartidaComponent::BeginPlay()
     }
     if (GetNetMode()!=NM_DedicatedServer) bAdaptador=UCRDanoVisual::Conectar();
     PreCarga=UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio")),FStreamableDelegate());
+    if(UCRPontos::Ativo(GetWorld()))
+    {
+        Config=DuplicateObject<UCRConfigPartida>(Config,this);
+        Config->Participantes=Config->ParticipantesPIE=30;
+        Config->AlturaAviao=430;Config->VelocidadeAviao=54;
+        Config->VelocidadeVertical=7.5f;Config->VelocidadeHorizontal=12;
+        Config->TempoSaguao=17;Config->PontoSaguao=FVector(18150,11900,118);
+        Config->RaioInicialMetros=1062;
+        Config->FasesZona={{82,66,590,2},{58,54,363,4},{45,49,207,6},{32,41,95,8},{20,29,35,11},{12,19,0,17}};
+        Config->BuscaMinima=14;Config->BuscaMaxima=38;Config->DistanciaBuscaMetros=184;
+    }
     Capacidade=FMath::Clamp(GetWorld()->WorldType==EWorldType::PIE?Config->ParticipantesPIE:Config->Participantes,2,200);
     GetWorld()->GetTimerManager().SetTimer(Relogio,this,&ThisClass::Atualizar,0.2f,true);
 }
@@ -228,6 +259,12 @@ bool UCRFluxoPartidaComponent::Inscrever(AController* Controle)
     auto* Ator=Cast<ACharacter>(Controle->GetPawn());
     if (!Ator) return false;
     if (auto* Ext=ULyraPawnExtensionComponent::FindPawnExtensionComponent(Ator)) Ext->CheckDefaultInitialization();
+    if(UCRPontos::Ativo(GetWorld()) && Ator->GetCharacterMovement())
+    {
+        auto* Mov=Ator->GetCharacterMovement();
+        Mov->MaxWalkSpeed=756;Mov->MaxWalkSpeedCrouched=356;Mov->JumpZVelocity=388;
+        Mov->MaxAcceleration=3980;Mov->BrakingDecelerationWalking=3870;Mov->GroundFriction=9;
+    }
     Ator->SetActorEnableCollision(false);
     Ator->SetActorLocation(Destino,false,nullptr,ETeleportType::TeleportPhysics);
     Ator->GetCharacterMovement()->StopMovementImmediately();
@@ -343,11 +380,11 @@ void UCRFluxoPartidaComponent::AtualizarPainel()
     if (!Painel && PC->GetLocalPlayer())
     {
         Painel=CreateWidget<UCRPainel>(PC,UCRPainel::StaticClass());
-        if (Painel) {Painel->SetVisibility(ESlateVisibility::HitTestInvisible); Painel->AddToPlayerScreen(60);}
+        if (Painel) {Painel->SetVisibility(ESlateVisibility::HitTestInvisible); if(UCRPontos::Ativo(GetWorld()))Painel->AddToViewport(1500);else Painel->AddToPlayerScreen(60);}
     }
     if (Painel) Painel->Atualizar(*this);
     const auto* V=PC->GetPawn()?PC->GetPawn()->FindComponentByClass<UCRVooComponent>():nullptr;
-    bool bLivre=V && V->Estado==ECRVoo::Solo && Fase!=ECRFase::Fim && Fase!=ECRFase::Saguao;
+    bool bLivre=(!Painel||!Painel->Aberto)&&V && V->Estado==ECRVoo::Solo && Fase!=ECRFase::Fim && Fase!=ECRFase::Saguao;
     APlayerState* Bloquear=(!bLivre || Posicao(PC->PlayerState)!=0)?PC->PlayerState.Get():nullptr;
     if (LocalBloqueado.Get()!=Bloquear)
     {
@@ -360,6 +397,7 @@ void UCRFluxoPartidaComponent::AtualizarPainel()
 void UCRFluxoPartidaComponent::Atualizar()
 {
     CRAmb::Atualizar(GetWorld());
+    DosarBots();
     if (GetNetMode()!=NM_DedicatedServer) AtualizarPainel();
     if (!GetOwner()->HasAuthority()) return;
     if (!bPronto)

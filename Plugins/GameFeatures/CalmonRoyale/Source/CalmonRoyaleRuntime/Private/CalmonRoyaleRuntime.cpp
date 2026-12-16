@@ -11,6 +11,7 @@ public:
     {
 #if WITH_EDITOR
         if (GIsEditor && !IsRunningCommandlet()) { CRTeste::Registrar(); CRRealismo::Registrar(); }
+        else if(!IsRunningCommandlet()&&FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_Jogo")))CRRealismo::Registrar();
 #endif
     }
 };

@@ -45,6 +45,8 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<class ACRAviao> Aeronave;
     void IniciarVoo();
+    int32 TurnoBots=0;
+    void DosarBots();
     void AcompanharVoo();
     FTimerHandle Relogio;
     int32 Capacidade=0;

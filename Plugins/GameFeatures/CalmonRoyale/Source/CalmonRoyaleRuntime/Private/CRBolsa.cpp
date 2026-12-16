@@ -1,4 +1,9 @@
 #include "CRLoot.h"
+#include "CRPontos.h"
+#include "CRPainel.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraTypes.h"
+#include "CRVoo.h"
 #include "CRFluxoPartidaComponent.h"
 #include "CRZona.h"
 #include "Character/LyraHealthComponent.h"
@@ -117,6 +122,7 @@ UCRBolsaComponent::UCRBolsaComponent()
 void UCRBolsaComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UCRBolsaComponent,Serra);
     DOREPLIFETIME(UCRBolsaComponent,Kits);
     DOREPLIFETIME(UCRBolsaComponent,bColete);
 }
@@ -182,6 +188,7 @@ bool UCRBolsaComponent::Guardar(FCRItem Item)
     if (!Inst) return false;
     if (Item.Reserva>=0) CRBolsa::Valor(Inst,true,Item.Reserva);
     if (Item.Carga>=0) CRBolsa::Valor(Inst,false,Item.Carga);
+    if(Item.bSerra)Serra|=1<<Livre;else Serra&=~(1<<Livre);
     CRBolsa::Slot(B,Livre,Inst);
     return true;
 }
@@ -192,6 +199,7 @@ ACRCaixa* UCRBolsaComponent::Esvaziar(bool bCaixa)
     if (!C->HasAuthority()) return nullptr;
     auto* B=CRBolsa::Barra(C);
     auto* Inv=C->FindComponentByClass<ULyraInventoryManagerComponent>();
+    TSet<ULyraInventoryItemInstance*> ComFoco;
     ACRCaixa* Bau=nullptr;
     if (bCaixa && C->GetPawn())
     {
@@ -205,7 +213,11 @@ ACRCaixa* UCRBolsaComponent::Esvaziar(bool bCaixa)
     {
         const auto Itens=B->GetSlots();
         for (int32 I=0;I<Itens.Num();++I)
-            if (Itens[I]) CRBolsa::Slot(B,I,nullptr);
+            if (Itens[I])
+            {
+                if(I<3&&(Serra&(1<<I)))ComFoco.Add(Itens[I]);
+                CRBolsa::Slot(B,I,nullptr);
+            }
     }
     if (Inv)
         for (auto* Inst:Inv->GetAllItems())
@@ -215,6 +227,7 @@ ACRCaixa* UCRBolsaComponent::Esvaziar(bool bCaixa)
                 {
                     FCRItem Item{ECRItem::Pistola};
                     Item.Definicao=Inst->GetItemDef().GetGCPtr().Get();
+                    Item.bSerra=ComFoco.Contains(Inst);
                     Item.Reserva=CRBolsa::Valor(Inst,true);
                     Item.Carga=CRBolsa::Valor(Inst,false);
                     Bau->Classes.Add(Item.Definicao);
@@ -230,6 +243,7 @@ ACRCaixa* UCRBolsaComponent::Esvaziar(bool bCaixa)
     if (bColete)
         if (auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(C->PlayerState))
             ASC->RemoveActiveGameplayEffect(Protecao);
+    Serra=0;
     bColete=false;
     Kits=0;
     return Bau;
@@ -250,11 +264,46 @@ void UCRBolsaComponent::ServerInteragir_Implementation(bool Kit)
     FGameplayAbilitySpec Spec(UCRKitAbility::StaticClass(),1);
     if (ASC->GiveAbilityAndActivateOnce(Spec).IsValid()) --Kits;
 }
+bool UCRBolsaComponent::Foco()const
+{
+    if(Serra)if(auto* B=CRBolsa::Barra(GetOwner()))
+    {
+        int N=B->GetActiveSlotIndex();
+        return N>=0 && N<3 && (Serra&(1<<N));
+    }
+    return false;
+}
+bool UCRVisor::ModifyCamera(float Dt,FMinimalViewInfo& Vista)
+{
+    auto* PC=CameraOwner?CameraOwner->GetOwningPlayerController():nullptr;
+    APawn* P=PC?PC->GetPawn().Get():nullptr;
+    if(!P||PC->GetViewTarget()!=P||!UCRPontos::Ativo(P->GetWorld())){Mistura=0;return false;}
+    auto* B=PC->FindComponentByClass<UCRBolsaComponent>();
+    Mistura=FMath::FInterpTo(Mistura,(B&&B->Foco()&&!PC->bShowMouseCursor&&PC->IsInputKeyDown(EKeys::RightMouseButton))?1.f:0.f,Dt,13.f);
+    Vista.FOV=FMath::Lerp(Vista.FOV,FMath::Min(Vista.FOV,38.f),Mistura);
+    return false;
+}
 void UCRBolsaComponent::TickComponent(float Dt,ELevelTick F,FActorComponentTickFunction* Fn)
 {
     Super::TickComponent(Dt,F,Fn);
+    if(auto* Dono=Cast<APlayerController>(GetOwner());Dono&&Dono->HasAuthority()&&Dono->GetPawn()&&UCRPontos::Ativo(GetWorld())&&GetWorld()->GetTimeSeconds()>=ProximoAuto)
+    {
+        ProximoAuto=GetWorld()->GetTimeSeconds()+.12;
+        auto* Estado=GetWorld()->GetGameState()?GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>():nullptr;
+        auto* Voo=Dono->GetPawn()->FindComponentByClass<UCRVooComponent>();
+        if(Estado && Estado->Loot && Estado->Fase!=ECRFase::Fim && Estado->Posicao(Dono->PlayerState)==0 && Voo && Voo->Estado==ECRVoo::Solo)
+            Estado->Loot->Interagir(Dono->GetPawn(),true);
+    }
     if (auto* PC=Cast<APlayerController>(GetOwner());PC && PC->IsLocalController())
     {
+        if(UCRPontos::Ativo(GetWorld())&&GetWorld()->GetGameState())
+            if(auto* Estado=GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();Estado&&Estado->Painel)
+            {
+                if(PC->PlayerCameraManager&&!PC->PlayerCameraManager->FindCameraModifierByClass(UCRVisor::StaticClass()))
+                    PC->PlayerCameraManager->AddNewCameraModifier(UCRVisor::StaticClass());
+                Estado->Painel->LerTeclas();
+                if(Estado->Painel->Aberto)return;
+            }
         if (PC->WasInputKeyJustPressed(EKeys::E)) ServerInteragir(false);
         if (PC->WasInputKeyJustPressed(EKeys::H)) ServerInteragir(true);
     }

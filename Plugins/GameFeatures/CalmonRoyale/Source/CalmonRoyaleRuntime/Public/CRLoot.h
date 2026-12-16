@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "Abilities/GameplayAbility.h"
 #include "GameplayEffect.h"
+#include "Camera/CameraModifier.h"
 #include "CRLoot.generated.h"
 
 class UCRConfigPartida;
@@ -20,6 +21,7 @@ struct FCRItem
     ECRItem Tipo=ECRItem::Kit;
     int32 Reserva=-1, Carga=-1;
     UClass* Definicao=nullptr;
+    bool bSerra=false;
 };
 
 struct FCRPonto
@@ -29,6 +31,7 @@ struct FCRPonto
     uint8 Raridade=0;
     bool bEspecial=false;
     bool bNoPiso=false;
+    bool bSerra=false;
 };
 
 UCLASS()
@@ -64,6 +67,15 @@ public:
 };
 
 UCLASS()
+class UCRVisor : public UCameraModifier
+{
+    GENERATED_BODY()
+public:
+    virtual bool ModifyCamera(float DeltaTime,FMinimalViewInfo& InOutPOV) override;
+    float Mistura=0;
+};
+
+UCLASS()
 class UCRBolsaComponent : public UActorComponent
 {
     GENERATED_BODY()
@@ -72,6 +84,8 @@ public:
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void TickComponent(float Dt,ELevelTick F,FActorComponentTickFunction* Fn) override;
     UFUNCTION(Server,Reliable) void ServerInteragir(bool Kit);
+    UPROPERTY(Replicated) uint8 Serra=0;
+    bool Foco() const;
     UPROPERTY(Replicated) int32 Kits=0;
     UPROPERTY(Replicated) bool bColete=false;
     bool Guardar(FCRItem Item);
@@ -79,13 +93,13 @@ public:
     int32 Armas() const;
     void Preparar();
     double BuscaAte=0,ProximoMovimento=0;
-    bool bFugindo=false;
+    bool bFugindo=false,Isolado=false;
     int32 Coletas=0,IdasZona=0,AlvosVisiveis=0;
     int32 AlvoLoot=INDEX_NONE;
     FVector OrigemZona=FVector::ZeroVector;
 private:
     FActiveGameplayEffectHandle Protecao;
-    double UltimoUso=-1;
+    double UltimoUso=-1,ProximoAuto=0;
 };
 
 USTRUCT()
@@ -106,7 +120,7 @@ public:
     void Tick(float Dt) override;
     void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void Inicializar(UCRConfigPartida* Dados);
-    bool Interagir(APawn* P);
+    bool Interagir(APawn* P,bool Passagem=false);
     int32 Perto(FVector Local,float Distancia,bool bSoEquipamento=false) const;
     bool Ajustar(int32 I);
     bool Disponivel(int32 I) const;

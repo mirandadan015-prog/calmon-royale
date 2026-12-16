@@ -1,4 +1,5 @@
 #include "CRZona.h"
+#include "CRPontos.h"
 class UCRTerritorio;
 namespace CRCidade { UCRTerritorio* Territorio(UWorld*); }
 #include "CRFluxoPartidaComponent.h"
@@ -104,7 +105,7 @@ void ACRZona::Iniciar(UCRConfigPartida* Config)
     if (!HasAuthority() || !Config || Config->FasesZona.IsEmpty() || !Territorio) return;
     Dados=Config;
     Sorteio.GenerateNewSeed();
-    Para.Raio=FMath::Max(142600.f,Dados->RaioInicialMetros*100);
+    Para.Raio=FMath::Max(UCRPontos::Ativo(GetWorld())?106200.f:142600.f,Dados->RaioInicialMetros*100);
     ProximoDano=Agora()+1;
     Proxima();
 }
@@ -139,6 +140,7 @@ void ACRZona::AplicarDano()
     auto C=Atual();
     for (const auto& J:Fluxo->Lista)
     {
+        if(UCRPontos::Ativo(GetWorld()) && Fluxo->Vivos<=1)break;
         if (J.Lugar || !IsValid(J.Estado) || !J.Estado->GetPawn()) continue;
         FVector2D P(J.Estado->GetPawn()->GetActorLocation());
         if (C.Raio>0 && (P-C.Centro).SizeSquared()<=FMath::Square(double(C.Raio))) continue;

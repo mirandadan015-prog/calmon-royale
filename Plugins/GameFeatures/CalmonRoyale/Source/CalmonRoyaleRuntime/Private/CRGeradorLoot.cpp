@@ -1,4 +1,5 @@
 #include "CRLoot.h"
+#include "CRPontos.h"
 class UCRTerritorio;
 namespace CRCidade { UCRTerritorio* Territorio(UWorld*); }
 #include "CRZona.h"
@@ -140,6 +141,24 @@ void ACRGeradorLoot::Gerar()
         Regioes.FindOrAdd(CRMapa::Celula(P)).Add(Pontos.Add(Ponto));
         Especiais+=Especial;
     };
+    if(UCRPontos::Ativo(GetWorld()) && UCRPontos::Dados())
+    {
+        for(const auto& I:UCRPontos::Dados()->Itens)
+        {
+            FVector P=I.Local+UCRPontos::Dados()->Origem(I.Bairro)+FVector(0,0,3);
+            int Total=I.Nivel<0?1:(I.Nivel>0?3:R.RandRange(1,3));
+            for(int J=0;J<Total && Pontos.Num()<Teto;++J)
+            {
+                Adicionar(P+FVector(0,J==0?0:J==1?71:-71,0),I.Nivel>0,-1);
+                auto& Q=Pontos.Last();Q.bNoPiso=true;
+                if(I.Nivel==2 && J==0 && R.FRand()<.58f){Q.Tipo=ECRItem::Rifle;Q.bSerra=true;Q.Raridade=3;}
+                if(I.Nivel==1 && J==0)Q.Tipo=R.FRand()<.55f?ECRItem::Rifle:ECRItem::Colete;
+                if(J==2)Q.Tipo=R.FRand()<.5f?ECRItem::Municao:ECRItem::Kit;
+            }
+        }
+    }
+    else
+    {
     int32 EspecialId=0;
     for (FVector P:Territorio->Locais)
         for (int32 J=0;J<Config->PorPontoEspecial;++J)
@@ -156,6 +175,7 @@ void ACRGeradorLoot::Gerar()
     {
         const int N=R.RandRange(1,FMath::Clamp(Config->MaximoPorCasa,1,3));
         for (int J=1;J<N;++J) Adicionar(Territorio->Pisos[I]+FVector(J==1?90:-90,0,0),false,3*I+J);
+    }
     }
     Pool.Reserve(80);
     Candidatos.Reserve(80);
@@ -190,7 +210,7 @@ int32 ACRGeradorLoot::Perto(FVector Local,float Distancia,bool bSoEquipamento) c
     });
     return Melhor;
 }
-bool ACRGeradorLoot::Interagir(APawn* P)
+bool ACRGeradorLoot::Interagir(APawn* P,bool Passagem)
 {
     if (!HasAuthority() || !P || !P->GetController()) return false;
     auto* Bolsa=P->GetController()->FindComponentByClass<UCRBolsaComponent>();
@@ -202,7 +222,7 @@ bool ACRGeradorLoot::Interagir(APawn* P)
         return FVector::DistSquared(A,B)<FMath::Square(245.) &&
             !GetWorld()->LineTraceSingleByObjectType(H,A,B+FVector(0,0,18),FCollisionObjectQueryParams(ECC_WorldStatic));
     };
-    for (TActorIterator<ACRCaixa> It(GetWorld());It;++It)
+    if(!Passagem) for (TActorIterator<ACRCaixa> It(GetWorld());It;++It)
         if (Acessivel(It->GetActorLocation()))
         {
             bool bPegou=false;
@@ -212,11 +232,15 @@ bool ACRGeradorLoot::Interagir(APawn* P)
             if (bPegou) return true;
         }
     TArray<int32,TInlineAllocator<16>> Lista;
-    CRMapa::Visitar(*this,A,260,[&](int I){Lista.Add(I);});
+    CRMapa::Visitar(*this,A,260,[&](int I){
+        if(Passagem && ((Pontos[I].Tipo!=ECRItem::Municao&&Pontos[I].Tipo!=ECRItem::Kit) || FVector::DistSquared(A,Pontos[I].Local)>FMath::Square(162.)))return;
+        Lista.Add(I);
+    });
     Lista.Sort([&](int I,int J){return FVector::DistSquared(A,Pontos[I].Local)<FVector::DistSquared(A,Pontos[J].Local);});
     for (int I:Lista)
-        if (Ajustar(I) && Acessivel(Pontos[I].Local) && Bolsa->Guardar(FCRItem{Pontos[I].Tipo}))
+        if (Ajustar(I) && Acessivel(Pontos[I].Local) && Bolsa->Guardar(FCRItem{Pontos[I].Tipo,-1,-1,nullptr,Pontos[I].bSerra}))
         {
+            if(Passagem)UE_LOG(LogTemp,Display,TEXT("CR_E4 automatico tipo=%d id=%d"),int(Pontos[I].Tipo),I);
             Coletados[I/8]|=uint8(1<<(I%8));
             ForceNetUpdate();
             return true;

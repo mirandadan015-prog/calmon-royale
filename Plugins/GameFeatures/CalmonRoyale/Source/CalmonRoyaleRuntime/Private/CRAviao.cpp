@@ -1,4 +1,5 @@
 #include "CRVoo.h"
+#include "CRPontos.h"
 #include "CRConfigPartida.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -99,6 +100,10 @@ void ACRAviao::Iniciar(const UCRConfigPartida& Config)
     if(FParse::Param(FCommandLine::Get(),TEXT("CRRotaTeste")))Rota(0,0,Config.AlturaAviao*100,Inicio,Fim);
 #endif
     Partida=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    if(UCRPontos::Ativo(GetWorld()))
+    {
+        Inicio.X*=.775; Inicio.Y*=.775; Fim.X*=.775;Fim.Y*=.775;
+    }
     Duracao=FVector::Distance(Inicio,Fim)/(100*FMath::Max(1.f,Config.VelocidadeAviao));
     SetActorLocationAndRotation(Inicio,(Fim-Inicio).Rotation());
     ForceNetUpdate();

@@ -1,4 +1,5 @@
 #include "CRZona.h"
+#include "CRPontos.h"
 #include "WorldPartition/WorldPartition.h"
 #include "WorldPartition/DataLayer/DataLayerAsset.h"
 #include "WorldPartition/DataLayer/DataLayerInstance.h"
@@ -13,6 +14,7 @@ namespace CRCidade
 {
 UCRTerritorio* Territorio(UWorld* W)
 {
+    if(UCRPontos::Ativo(W))if(auto* M=UCRPontos::Dados())return M->Territorio(W);
     if(auto* WP=W->GetWorldPartition())
     {
         auto* L=LoadObject<UDataLayerAsset>(nullptr,TEXT("/CalmonRoyale/Cidade/V2/Cidade_V2.Cidade_V2"),nullptr,LOAD_NoWarn);
