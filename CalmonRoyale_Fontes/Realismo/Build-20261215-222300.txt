@@ -1,0 +1,107 @@
+Using bundled DotNet SDK version: 10.0 win-x64
+Running UnrealBuildTool: dotnet "..\..\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" LyraEditor Win64 Development -Project=E:\UnrealProjetos\LyraStarterGame.uproject -WaitMutex -NoHotReload -NoUBA -ForceUnity -DisableAdaptiveUnity -MaxParallelActions=1 -UBANoDetour
+Log file: C:\Users\miran\AppData\Local\UnrealBuildTool\Log.txt
+Executing up to 1 actions based on MaxProcessorCount override
+UbaSessionServer - Disable remote execution (remote sessions will finish current processes)
+Compiling GameFeaturePlugins in branch ++UE5+Release-5.9
+Creating makefile for LyraEditor (command line arguments changed)
+Warning: Plugin 'Fab' does not list plugin 'ToolsetRegistry' as a dependency, but module 'FabToolset' depends on module 'ToolsetRegistry'.
+Building LyraEditor...
+===== Toolchain Information =====
+Using ISPC compiler (C:\Program Files\Epic Games\UE_5.9\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.44.35230 toolchain (E:\VisualStudio2022\VC\Tools\MSVC\14.44.35207) and Windows 10.0.26100.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 54 action(s)
+  CPU 8 physical cores, 16 logical cores
+  Memory 19.86 GB physical, 27.61 GB/33.76 GB committed
+  UBA Storage capacity 40 GB
+[1/54] Compile [x64] Module.CommonGame.cpp [NoUba]
+[2/54] Link [x64] UnrealEditor-CommonGame.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/CommonGame/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonGame/UnrealEditor-CommonGame.lib e objeto E:/UnrealProjetos/Plugins/CommonGame/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonGame/UnrealEditor-CommonGame.exp
+[3/54] Compile [x64] Module.CommonLoadingScreen.cpp [NoUba]
+[4/54] Link [x64] UnrealEditor-CommonLoadingScreen.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/CommonLoadingScreen/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonLoadingScreen/UnrealEditor-CommonLoadingScreen.lib e objeto E:/UnrealProjetos/Plugins/CommonLoadingScreen/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonLoadingScreen/UnrealEditor-CommonLoadingScreen.exp
+[5/54] Link [x64] UnrealEditor-CommonLoadingScreen.dll [NoUba]
+[6/54] Compile [x64] Module.CommonUser.cpp [NoUba]
+[7/54] Link [x64] UnrealEditor-CommonUser.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/CommonUser/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonUser/UnrealEditor-CommonUser.lib e objeto E:/UnrealProjetos/Plugins/CommonUser/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonUser/UnrealEditor-CommonUser.exp
+[8/54] Link [x64] UnrealEditor-CommonUser.dll [NoUba]
+[9/54] Compile [x64] Module.GameplayMessageRuntime.cpp [NoUba]
+[10/54] Link [x64] UnrealEditor-GameplayMessageRuntime.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameplayMessageRouter/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameplayMessageRuntime/UnrealEditor-GameplayMessageRuntime.lib e objeto E:/UnrealProjetos/Plugins/GameplayMessageRouter/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameplayMessageRuntime/UnrealEditor-GameplayMessageRuntime.exp
+[11/54] Link [x64] UnrealEditor-GameplayMessageRuntime.dll [NoUba]
+[12/54] Compile [x64] Module.ModularGameplayActors.cpp [NoUba]
+[13/54] Link [x64] UnrealEditor-ModularGameplayActors.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/ModularGameplayActors/Intermediate/Build/Win64/x64/UnrealEditor/Development/ModularGameplayActors/UnrealEditor-ModularGameplayActors.lib e objeto E:/UnrealProjetos/Plugins/ModularGameplayActors/Intermediate/Build/Win64/x64/UnrealEditor/Development/ModularGameplayActors/UnrealEditor-ModularGameplayActors.exp
+[14/54] Link [x64] UnrealEditor-CommonGame.dll [NoUba]
+[15/54] Link [x64] UnrealEditor-ModularGameplayActors.dll [NoUba]
+[16/54] Link [x64] UnrealEditor-LyraGame.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Intermediate/Build/Win64/x64/UnrealEditor/Development/LyraGame/UnrealEditor-LyraGame.lib e objeto E:/UnrealProjetos/Intermediate/Build/Win64/x64/UnrealEditor/Development/LyraGame/UnrealEditor-LyraGame.exp
+[17/54] Compile [x64] Module.AsyncMixin.cpp [NoUba]
+[18/54] Link [x64] UnrealEditor-AsyncMixin.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/AsyncMixin/Intermediate/Build/Win64/x64/UnrealEditor/Development/AsyncMixin/UnrealEditor-AsyncMixin.lib e objeto E:/UnrealProjetos/Plugins/AsyncMixin/Intermediate/Build/Win64/x64/UnrealEditor/Development/AsyncMixin/UnrealEditor-AsyncMixin.exp
+[19/54] Link [x64] UnrealEditor-AsyncMixin.dll [NoUba]
+[20/54] Compile [x64] Module.GameSubtitles.cpp [NoUba]
+[21/54] Link [x64] UnrealEditor-GameSubtitles.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameSubtitles/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameSubtitles/UnrealEditor-GameSubtitles.lib e objeto E:/UnrealProjetos/Plugins/GameSubtitles/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameSubtitles/UnrealEditor-GameSubtitles.exp
+[22/54] Link [x64] UnrealEditor-GameSubtitles.dll [NoUba]
+[23/54] Compile [x64] Module.GameSettings.cpp [NoUba]
+[24/54] Link [x64] UnrealEditor-GameSettings.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameSettings/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameSettings/UnrealEditor-GameSettings.lib e objeto E:/UnrealProjetos/Plugins/GameSettings/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameSettings/UnrealEditor-GameSettings.exp
+[25/54] Link [x64] UnrealEditor-GameSettings.dll [NoUba]
+[26/54] Compile [x64] Module.UIExtension.cpp [NoUba]
+[27/54] Link [x64] UnrealEditor-UIExtension.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/UIExtension/Intermediate/Build/Win64/x64/UnrealEditor/Development/UIExtension/UnrealEditor-UIExtension.lib e objeto E:/UnrealProjetos/Plugins/UIExtension/Intermediate/Build/Win64/x64/UnrealEditor/Development/UIExtension/UnrealEditor-UIExtension.exp
+[28/54] Link [x64] UnrealEditor-LyraGame.dll [NoUba]
+[29/54] Link [x64] UnrealEditor-UIExtension.dll [NoUba]
+[30/54] Compile [x64] Module.CommonStartupLoadingScreen.cpp [NoUba]
+[31/54] Link [x64] UnrealEditor-CommonStartupLoadingScreen.dll [NoUba]
+[32/54] Link [x64] UnrealEditor-CommonStartupLoadingScreen.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/CommonStartupLoadingScreen/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonStartupLoadingScreen/UnrealEditor-CommonStartupLoadingScreen.lib e objeto E:/UnrealProjetos/Plugins/CommonStartupLoadingScreen/Intermediate/Build/Win64/x64/UnrealEditor/Development/CommonStartupLoadingScreen/UnrealEditor-CommonStartupLoadingScreen.exp
+[33/54] Compile [x64] Module.CalmonRoyaleRuntime.cpp [NoUba]
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(134,16): error C3535: nￆo ﾂ possﾡvel deduzir tipo para 'auto *' a partir de 'TObjectPtr<APawn>'
+        auto* P=PC?PC->GetPawn():nullptr;
+               ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(134,16): error C2440: 'inicializando': nￆo ﾂ possﾡvel converter de 'TObjectPtr<APawn>' para '<error type> *'
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(134,16): note: Nenhum operador de conversￆo definida pelo usuﾠrio disponﾡvel que possa realizar esta conversￆo, ou o operador nￆo pode ser chamado
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(136,58): error C2059: erro de sintaxe: ')'
+        auto* V=P->FindComponentByClass<UCRVooComponent>();
+                                                         ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(137,63): error C2059: erro de sintaxe: ')'
+        auto* H=P->FindComponentByClass<ULyraHealthComponent>();
+                                                              ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(140,13): error C3536: 'H': nￆo pode ser usado antes de ser inicializado
+        if(!H||!B) return true;
+            ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRRealismo.cpp(149,13): error C3536: 'V': nￆo pode ser usado antes de ser inicializado
+        if(!V) return true;
+            ^
+[34/54] Compile [x64] Module.ShooterCoreRuntime.cpp [NoUba]
+[35/54] Link [x64] UnrealEditor-ShooterCoreRuntime.dll [NoUba]
+[36/54] Link [x64] UnrealEditor-ShooterCoreRuntime.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameFeatures/ShooterCore/Intermediate/Build/Win64/x64/UnrealEditor/Development/ShooterCoreRuntime/UnrealEditor-ShooterCoreRuntime.lib e objeto E:/UnrealProjetos/Plugins/GameFeatures/ShooterCore/Intermediate/Build/Win64/x64/UnrealEditor/Development/ShooterCoreRuntime/UnrealEditor-ShooterCoreRuntime.exp
+[37/54] Compile [x64] Module.ShooterTestsRuntime.cpp [NoUba]
+[38/54] Link [x64] UnrealEditor-ShooterTestsRuntime.dll [NoUba]
+[39/54] Link [x64] UnrealEditor-ShooterTestsRuntime.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameFeatures/ShooterTests/Intermediate/Build/Win64/x64/UnrealEditor/Development/ShooterTestsRuntime/UnrealEditor-ShooterTestsRuntime.lib e objeto E:/UnrealProjetos/Plugins/GameFeatures/ShooterTests/Intermediate/Build/Win64/x64/UnrealEditor/Development/ShooterTestsRuntime/UnrealEditor-ShooterTestsRuntime.exp
+[40/54] Compile [x64] Module.TopDownArenaRuntime.cpp [NoUba]
+[41/54] Link [x64] UnrealEditor-TopDownArenaRuntime.dll [NoUba]
+[42/54] Link [x64] UnrealEditor-TopDownArenaRuntime.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameFeatures/TopDownArena/Intermediate/Build/Win64/x64/UnrealEditor/Development/TopDownArenaRuntime/UnrealEditor-TopDownArenaRuntime.lib e objeto E:/UnrealProjetos/Plugins/GameFeatures/TopDownArena/Intermediate/Build/Win64/x64/UnrealEditor/Development/TopDownArenaRuntime/UnrealEditor-TopDownArenaRuntime.exp
+[43/54] Compile [x64] Module.GameplayMessageNodes.cpp [NoUba]
+[44/54] Link [x64] UnrealEditor-GameplayMessageNodes.dll [NoUba]
+[45/54] Link [x64] UnrealEditor-GameplayMessageNodes.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/GameplayMessageRouter/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameplayMessageNodes/UnrealEditor-GameplayMessageNodes.lib e objeto E:/UnrealProjetos/Plugins/GameplayMessageRouter/Intermediate/Build/Win64/x64/UnrealEditor/Development/GameplayMessageNodes/UnrealEditor-GameplayMessageNodes.exp
+[46/54] Compile [x64] Module.LyraExtTool.cpp [NoUba]
+[47/54] Link [x64] UnrealEditor-LyraExtTool.dll [NoUba]
+[48/54] Link [x64] UnrealEditor-LyraExtTool.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/LyraExtTool/Intermediate/Build/Win64/x64/UnrealEditor/Development/LyraExtTool/UnrealEditor-LyraExtTool.lib e objeto E:/UnrealProjetos/Plugins/LyraExtTool/Intermediate/Build/Win64/x64/UnrealEditor/Development/LyraExtTool/UnrealEditor-LyraExtTool.exp
+[49/54] Compile [x64] Module.PocketWorlds.cpp [NoUba]
+[50/54] Link [x64] UnrealEditor-PocketWorlds.dll [NoUba]
+[51/54] Link [x64] UnrealEditor-PocketWorlds.lib [NoUba]
+   Criando biblioteca E:/UnrealProjetos/Plugins/PocketWorlds/Intermediate/Build/Win64/x64/UnrealEditor/Development/PocketWorlds/UnrealEditor-PocketWorlds.lib e objeto E:/UnrealProjetos/Plugins/PocketWorlds/Intermediate/Build/Win64/x64/UnrealEditor/Development/PocketWorlds/UnrealEditor-PocketWorlds.exp
+Total time in Unreal Build Accelerator local executor: 384.75 seconds
+
+Result: Failed (OtherCompilationError)
+Trace written to file C:\Users\miran\AppData\Local\UnrealBuildTool\Trace.uba with size 63.4kb

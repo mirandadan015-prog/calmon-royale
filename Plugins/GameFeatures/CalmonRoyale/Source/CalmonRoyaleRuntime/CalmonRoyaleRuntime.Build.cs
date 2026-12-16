@@ -1,0 +1,19 @@
+using UnrealBuildTool;
+
+public class CalmonRoyaleRuntime : ModuleRules
+{
+    public CalmonRoyaleRuntime(ReadOnlyTargetRules Target) : base(Target)
+    {
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        PublicDependencyModuleNames.AddRange(new[] {
+            "Core", "CoreUObject", "Engine", "LyraGame", "ModularGameplay", "ModularGameplayActors",
+            "GameplayAbilities", "GameplayTasks", "ProceduralMeshComponent", "GameplayTags", "CommonUser", "UMG"
+        });
+        PrivateDependencyModuleNames.AddRange(new[] {
+            "Json", "Slate", "SlateCore", "AIModule", "NavigationSystem", "InputCore", "EnhancedInput",
+            "NetCore", "GameFeatures", "CommonLoadingScreen", "DeveloperSettings"
+        });
+        if (Target.bBuildEditor)
+            PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "AssetRegistry", "Kismet", "RHI", "RenderCore", "MeshDescription", "StaticMeshDescription" });
+    }
+}

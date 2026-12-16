@@ -1,0 +1,95 @@
+Using bundled DotNet SDK version: 10.0 win-x64
+Running UnrealBuildTool: dotnet "..\..\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" LyraEditor Win64 Development -Project=E:\UnrealProjetos\LyraStarterGame.uproject -WaitMutex -NoHotReload -NoUBA -ForceUnity -DisableAdaptiveUnity -MaxParallelActions=1 -UBANoDetour
+Log file: C:\Users\miran\AppData\Local\UnrealBuildTool\Log.txt
+Executing up to 1 actions based on MaxProcessorCount override
+UbaSessionServer - Disable remote execution (remote sessions will finish current processes)
+Invalidating makefile for LyraEditor (source file added)
+Compiling GameFeaturePlugins in branch ++UE5+Release-5.9
+Warning: Plugin 'Fab' does not list plugin 'ToolsetRegistry' as a dependency, but module 'FabToolset' depends on module 'ToolsetRegistry'.
+UHT compiled-in object format Default
+UHT processed LyraEditor in 13.4657264 seconds (3 generated files written)
+Building LyraEditor...
+===== Toolchain Information =====
+Using ISPC compiler (C:\Program Files\Epic Games\UE_5.9\Engine\Source\ThirdParty\Intel\ISPC\bin\Windows\ispc.exe)
+  Intel(r) Implicit SPMD Program Compiler (Intel(r) ISPC), 1.24.0 (build commit  @ 20250404, LLVM 18.1.2) 
+Using Visual Studio 14.44.35230 toolchain (E:\VisualStudio2022\VC\Tools\MSVC\14.44.35207) and Windows 10.0.26100.0 SDK (C:\Program Files (x86)\Windows Kits\10).
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 4 action(s)
+  CPU 8 physical cores, 16 logical cores
+  Memory 19.86 GB physical, 28.13 GB/32.46 GB committed
+  UBA Storage capacity 40 GB
+[1/4] Compile [x64] Module.CalmonRoyaleRuntime.cpp [NoUba]
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): error C2678: '+' binﾠrio : nenhum operador encontrado que receba um operando de lado esquerdo do tipo 'const wchar_t [7]' (ou nￆo hﾠ conversￆo aceitﾠvel)
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\ProfilingDebugging\ResourceSize.h(143,26): note: poderia ser 'FResourceSizeEx operator +(FResourceSizeEx,const FResourceSizeEx &)'
+CORE_API FResourceSizeEx operator+(FResourceSizeEx InLHS, const FResourceSizeEx& InRHS);
+                         ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'FResourceSizeEx operator +(FResourceSizeEx,const FResourceSizeEx &)': nￆo ﾂ possﾡvel converter um argumento 1 de 'const wchar_t [7]' em 'FResourceSizeEx'
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'FResourceSizeEx::FResourceSizeEx': nenhuma funﾇￆo sobrecarregada pode converter todos os tipos de argumento
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\ProfilingDebugging\ResourceSize.h(138,1): note: poderia ser 'FResourceSizeEx::FResourceSizeEx(FResourceSizeEx &&)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'FResourceSizeEx::FResourceSizeEx(FResourceSizeEx &&)': nￆo ﾂ possﾡvel converter um argumento 1 de 'const wchar_t [7]' em 'FResourceSizeEx &&'
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: Razￆo: nￆo ﾂ possﾡvel converter de 'const wchar_t [7]' para 'FResourceSizeEx'
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: Conversￆo requer um segundo operador de conversￆo definida pelo usuﾠrio ou construtor
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\ProfilingDebugging\ResourceSize.h(138,1): note: ou       'FResourceSizeEx::FResourceSizeEx(const FResourceSizeEx &)'
+};
+^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'FResourceSizeEx::FResourceSizeEx(const FResourceSizeEx &)': nￆo ﾂ possﾡvel converter um argumento 1 de 'const wchar_t [7]' em 'const FResourceSizeEx &'
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: Razￆo: nￆo ﾂ possﾡvel converter de 'const wchar_t [7]' para 'const FResourceSizeEx'
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: Conversￆo requer um segundo operador de conversￆo definida pelo usuﾠrio ou construtor
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: ao tentar corresponder a lista de argumentos '(const wchar_t [7])'
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\Memory\MemoryView.h(259,54): note: ou       'TMemoryView<DataType> operator +(uint64,const TMemoryView<DataType> &)'
+[[nodiscard]] constexpr inline TMemoryView<DataType> operator+(uint64 Offset, const TMemoryView<DataType>& View)
+                                                     ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'TMemoryView<DataType> operator +(uint64,const TMemoryView<DataType> &)': nￆo foi possﾡvel deduzir o argumento de modelo para 'const TMemoryView<DataType> &' de 'const T'
+        with
+        [
+            T=UE::JSON::Private::FJsonObjectSharedStringStorage::FStringType
+        ]
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\Memory\MemoryView.h(252,54): note: ou       'TMemoryView<DataType> operator +(const TMemoryView<DataType> &,uint64)'
+[[nodiscard]] constexpr inline TMemoryView<DataType> operator+(const TMemoryView<DataType>& View, uint64 Offset)
+                                                     ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'TMemoryView<DataType> operator +(const TMemoryView<DataType> &,uint64)': nￆo foi possﾡvel deduzir o argumento de modelo para 'const TMemoryView<DataType> &' de 'const wchar_t [7]'
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\Containers\Array.h(198,110): note: ou       'TIndexedContainerIterator<ContainerType,ElementType,SizeType> operator +(SizeType,TIndexedContainerIterator<ContainerType,ElementType,SizeType>)'
+UE_NODEBUG [[nodiscard]] UE_FORCEINLINE_HINT TIndexedContainerIterator<ContainerType, ElementType, SizeType> operator+(SizeType Offset, TIndexedContainerIterator<ContainerType, ElementType, SizeType> RHS)
+                                                                                                             ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: 'TIndexedContainerIterator<ContainerType,ElementType,SizeType> operator +(SizeType,TIndexedContainerIterator<ContainerType,ElementType,SizeType>)': nￆo foi possﾡvel deduzir o argumento de modelo para 'TIndexedContainerIterator<ContainerType,ElementType,SizeType>' de 'const T'
+        with
+        [
+            T=UE::JSON::Private::FJsonObjectSharedStringStorage::FStringType
+        ]
+        const FString Nome=TEXT("SM_CR_")+Par.Key;
+                           ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(24,28): note: ao tentar corresponder a lista de argumentos '(const wchar_t [7], const T)'
+        with
+        [
+            T=UE::JSON::Private::FJsonObjectSharedStringStorage::FStringType
+        ]
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(27,37): error C2039: ' Contains': nￆo ﾂ um membro de 'UE::TSharedString<TCHAR>'
+        if(Lods.Num()!=3 || Par.Key.Contains(TEXT("/")) || Par.Key.Contains(TEXT(".")))return false;
+                                    ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\Containers\SharedString.h(31,7): note: consulte a declaraﾇￆo de 'UE::TSharedString<TCHAR>'
+class TSharedString
+      ^
+E:\UnrealProjetos\Plugins\GameFeatures\CalmonRoyale\Source\CalmonRoyaleRuntime\Private\CRMalha.cpp(27,68): error C2039: ' Contains': nￆo ﾂ um membro de 'UE::TSharedString<TCHAR>'
+        if(Lods.Num()!=3 || Par.Key.Contains(TEXT("/")) || Par.Key.Contains(TEXT(".")))return false;
+                                                                   ^
+C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Core\Public\Containers\SharedString.h(31,7): note: consulte a declaraﾇￆo de 'UE::TSharedString<TCHAR>'
+class TSharedString
+      ^
+Total time in Unreal Build Accelerator local executor: 13.68 seconds
+
+Result: Failed (OtherCompilationError)
+Trace written to file C:\Users\miran\AppData\Local\UnrealBuildTool\Trace.uba with size 17.7kb

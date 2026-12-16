@@ -1,0 +1,28 @@
+JOGO MIGUEL CALMON — PERSONAGENS 3D
+15/12/2026
+
+Todos os quatro personagens abaixo foram gerados em 3D no Tripo Studio, usando referências frontais revisadas e poses A, com textura configurada em 2K e materiais PBR.
+
+01. PISTOLINHA — versão revisada, duas pernas
+39.840 faces triangulares; gerador H3.5.
+https://studio.tripo3d.ai/pt/workspace/generate/bfb69292-b6d9-4c2a-b33b-7c2166e8b80c
+
+02. HOMEM DE TERNO — versão revisada
+39.922 faces triangulares; gerador H3.0.
+https://studio.tripo3d.ai/pt/workspace/generate/2ca5b552-382b-4c69-8c1b-9e7a152d821e
+
+03. MULHER DE VERDE
+39.972 faces triangulares; gerador H3.0.
+https://studio.tripo3d.ai/pt/workspace/generate/09b8e6db-0cf2-4fd2-9602-82c8bb63cb6c
+
+04. PERSONAGEM BASE GRATUITO — original
+39.350 faces triangulares; gerador H3.0.
+https://studio.tripo3d.ai/pt/workspace/generate/0217fc74-9b73-4bec-a964-2cc00057e9e4
+
+PRÓXIMOS PASSOS
+- Acessar os links acima usando a mesma conta do Tripo Studio.
+- Conferir rosto, mãos, partes de trás e proporções.
+- Criar esqueleto humanoide, verificar pesos de rigging e testar animações.
+- Exportar GLB/FBX e validar a escala, materiais, topologia e desempenho na engine do jogo.
+
+Observação: a exportação GLB foi testada e bloqueada pelo plano gratuito do Tripo. Os quatro modelos foram salvos na conta do Tripo, mas não foram baixados nem submetidos a rigging. Os PNGs no Drive são apenas referências. Nenhuma assinatura foi contratada. Foram consumidos 150 créditos gratuitos dos 155 disponíveis, restando 5.

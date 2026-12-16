@@ -1,0 +1,436 @@
+#include "CRFluxoPartidaComponent.h"
+#include "CRConfigPartida.h"
+#include "CRPainel.h"
+#include "CRDanoVisual.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "CRVoo.h"
+#include "CRZona.h"
+#include "CRLoot.h"
+#include "EngineUtils.h"
+#include "AIController.h"
+#include "BrainComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "AbilitySystemComponent.h"
+#include "Character/LyraHealthComponent.h"
+#include "Character/LyraPawnExtensionComponent.h"
+#include "GameModes/LyraGameMode.h"
+#include "GameModes/LyraExperienceManagerComponent.h"
+#include "Teams/LyraTeamSubsystem.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
+#include "Net/UnrealNetwork.h"
+
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/Level.h"
+#include "Scalability.h"
+namespace CRQualidade
+{
+static void Aplicar(UWorld* Mundo)
+{
+    if(!Mundo || Mundo->GetNetMode()==NM_DedicatedServer)return;
+    const bool Alto=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"));
+    auto Q=Scalability::GetQualityLevels();
+    Q.SetFromSingleQualityLevel(Alto?2:1);
+    Q.ResolutionQuality=Alto?83.f:60.f;
+    Scalability::SetQualityLevels(Q,true);
+    auto Valor=[](const TCHAR* Chave,int32 Nivel)
+    {
+        if(auto* C=IConsoleManager::Get().FindConsoleVariable(Chave))C->Set(Nivel,ECVF_SetByGameOverride);
+    };
+    Valor(TEXT("r.Streaming.PoolSize"),Alto?1000:576);
+    Valor(TEXT("r.Streaming.LimitPoolSizeToVRAM"),1);
+    Valor(TEXT("r.ScreenPercentage"),Alto?83:60);
+    Valor(TEXT("r.Shadow.Virtual.Enable"),0);
+    Valor(TEXT("r.Shadow.CSM.MaxCascades"),Alto?3:2);
+    Valor(TEXT("r.Shadow.MaxCSMResolution"),Alto?2048:1024);
+    Valor(TEXT("r.Lumen.HardwareRayTracing"),0);
+    Valor(TEXT("r.Lumen.DiffuseIndirect.Allow"),Alto?1:0);
+    Valor(TEXT("r.Lumen.Reflections.Allow"),0);
+    Valor(TEXT("r.SSR.Quality"),Alto?2:0);
+    Valor(TEXT("r.VolumetricFog"),Alto?1:0);
+    Valor(TEXT("r.TSR.History.ScreenPercentage"),100);
+    Valor(TEXT("r.AntiAliasingMethod"),4);
+    Valor(TEXT("r.Streaming.MaxTempMemoryAllowed"),48);
+    UE_LOG(LogTemp,Display,TEXT("CR_GRAFICOS nivel=%d pool=%d"),Scalability::GetQualityLevels().TextureQuality,IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"))->GetInt());
+}
+static void Detalhes(ULevel* Nivel, UWorld* Mundo)
+{
+    if(!Nivel||!Mundo||!Mundo->IsGameWorld())return;
+    for(AActor* A:Nivel->Actors)
+    {
+        if(!IsValid(A)||!A->ActorHasTag(TEXT("CC_E50"))||!A->ActorHasTag(TEXT("CalmonCidade")))continue;
+        TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Grupos(A);
+        for(auto* C:Grupos)
+        {
+            int32 Inicio,Fim;
+            C->GetCullDistances(Inicio,Fim);
+            const int32 Maximo=Fim>0?FMath::Min(Fim,15500):15500;
+            if(Fim!=Maximo)C->SetCullDistances(Maximo*4/5,Maximo);
+        }
+    }
+}
+}
+
+namespace CRPartida
+{
+static void Entrada(APlayerState* PS, bool bBloquear)
+{
+    if (PS)
+        if (auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(PS))
+        {
+            const auto Tag=FGameplayTag::RequestGameplayTag(TEXT("Gameplay.AbilityInputBlocked"));
+            if (bBloquear) ASC->AddLooseGameplayTag(Tag);
+            else ASC->RemoveLooseGameplayTag(Tag);
+        }
+}
+
+static void PausarIA(AController* Controle,bool bPausa)
+{
+    if (auto* IA=Cast<AAIController>(Controle))
+        if (auto* Cerebro=IA->GetBrainComponent())
+        {
+            if (bPausa && !Cerebro->IsPaused()) Cerebro->PauseLogic(TEXT("Calmon: aguardando a rodada"));
+            if (!bPausa && Cerebro->IsPaused()) Cerebro->ResumeLogic(TEXT("Calmon: rodada liberada"));
+        }
+}
+
+static void Desocupar(AController* C)
+{
+    if (C)
+        if (APawn* P=C->GetPawn())
+        {
+            C->UnPossess();
+            P->Destroy();
+        }
+}
+}
+
+UCRFluxoPartidaComponent::UCRFluxoPartidaComponent(const FObjectInitializer& Init):Super(Init)
+{
+    SetIsReplicatedByDefault(true);
+    PrimaryComponentTick.bCanEverTick=false;
+}
+
+void UCRFluxoPartidaComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Fase);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Zona);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Loot);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Vivos);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Limite);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Lista);
+}
+
+void UCRFluxoPartidaComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    CRQualidade::Aplicar(GetWorld());
+    for(auto* Nivel:GetWorld()->GetLevels())CRQualidade::Detalhes(Nivel,GetWorld());
+    FWorldDelegates::LevelAddedToWorld.AddWeakLambda(this,[this](ULevel* L,UWorld* W){if(W==GetWorld())CRQualidade::Detalhes(L,W);});
+    Config=LoadObject<UCRConfigPartida>(nullptr,TEXT("/CalmonRoyale/Experiences/DA_CRPartida.DA_CRPartida"));
+    if (!Config)
+    {
+        UE_LOG(LogTemp,Error,TEXT("CR_FLUXO Configuracao DA_CRPartida indisponivel."));
+        return;
+    }
+    if (GetNetMode()!=NM_DedicatedServer) bAdaptador=UCRDanoVisual::Conectar();
+    PreCarga=UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio")),FStreamableDelegate());
+    Capacidade=FMath::Clamp(GetWorld()->WorldType==EWorldType::PIE?Config->ParticipantesPIE:Config->Participantes,2,200);
+    GetWorld()->GetTimerManager().SetTimer(Relogio,this,&ThisClass::Atualizar,0.2f,true);
+}
+
+void UCRFluxoPartidaComponent::EndPlay(const EEndPlayReason::Type Motivo)
+{
+    GetWorld()->GetTimerManager().ClearTimer(Relogio);
+    if (bAdaptador) {UCRDanoVisual::Desconectar(); bAdaptador=false;}
+    FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
+    PreCarga.Reset();
+    if (Painel) Painel->RemoveFromParent();
+    CRPartida::Entrada(LocalBloqueado.Get(),false);
+    Super::EndPlay(Motivo);
+}
+
+float UCRFluxoPartidaComponent::Restante() const
+{
+    return FMath::Max(0.f,Limite-CastChecked<AGameStateBase>(GetOwner())->GetServerWorldTimeSeconds());
+}
+
+int32 UCRFluxoPartidaComponent::Posicao(const APlayerState* Estado) const
+{
+    if (Estado)
+        for (const auto& J:Lista) if (J.Estado==Estado) return J.Lugar;
+    return INDEX_NONE;
+}
+
+void UCRFluxoPartidaComponent::Mudar(ECRFase Nova,float Segundos)
+{
+    check(GetOwner()->HasAuthority());
+    Fase=Nova;
+    Limite=Segundos>0 ? GetWorld()->GetTimeSeconds()+Segundos : 0;
+    GetOwner()->ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("CR_FLUXO %s, %d vivos, %d participantes, %.1f s"),
+        *UEnum::GetValueAsString(Fase),Vivos,Lista.Num(),Segundos);
+}
+
+void UCRFluxoPartidaComponent::NovoSaguao()
+{
+    if (IsValid(Loot)) Loot->Destroy();
+    Loot=nullptr;
+    for (TActorIterator<ACRCaixa> It(GetWorld());It;++It) It->Destroy();
+    if (IsValid(Aeronave)) Aeronave->Destroy();
+    Aeronave=nullptr;
+    for (auto& J:Lista)
+    {
+        if (!IsValid(J.Estado)) continue;
+        AController* C=J.Estado->GetOwningController();
+        if (C) if (auto* B=C->FindComponentByClass<UCRBolsaComponent>()) B->Esvaziar(false);
+        CRPartida::Desocupar(C);
+        if (C && J.Estado->IsABot()) C->Destroy();
+    }
+    Lista.Reset();
+    Vivos=0;
+    Mudar(ECRFase::Saguao);
+}
+
+bool UCRFluxoPartidaComponent::Inscrever(AController* Controle)
+{
+    auto* GM=GetWorld()->GetAuthGameMode<ALyraGameMode>();
+    auto* PS=Controle?Controle->GetPlayerState<APlayerState>():nullptr;
+    if (!GM || !PS || Posicao(PS)!=INDEX_NONE) return false;
+    const int32 I=Lista.Num();
+    const FVector Destino=Config->PontoSaguao+FVector(180*(I/10),180*(I%10),0);
+    auto* Equipes=GetWorld()->GetSubsystem<ULyraTeamSubsystem>();
+    // A comparação do Lyra exige dois IDs válidos e distintos para o modo solo.
+    TSet<int32> Ocupados;
+    for (const auto& J:Lista) if (J.Estado) Ocupados.Add(Equipes->FindTeamFromObject(J.Estado));
+    int32 Id=1;
+    while (Ocupados.Contains(Id)) ++Id;
+    if (!Equipes->ChangeTeamForActor(PS,Id)) return false;
+    PS->SetIsOnlyASpectator(false);
+    Controle->ResetIgnoreInputFlags();
+    if (!Controle->GetPawn()) GM->RestartPlayerAtTransform(Controle,FTransform(Destino));
+    auto* Ator=Cast<ACharacter>(Controle->GetPawn());
+    if (!Ator) return false;
+    if (auto* Ext=ULyraPawnExtensionComponent::FindPawnExtensionComponent(Ator)) Ext->CheckDefaultInitialization();
+    Ator->SetActorEnableCollision(false);
+    Ator->SetActorLocation(Destino,false,nullptr,ETeleportType::TeleportPhysics);
+    Ator->GetCharacterMovement()->StopMovementImmediately();
+    Ator->GetCharacterMovement()->DisableMovement();
+    CRPartida::PausarIA(Controle,true);
+    if (auto* Vida=Ator->FindComponentByClass<ULyraHealthComponent>())
+    {
+        Vida->OnDeathStarted.AddUniqueDynamic(this,&ThisClass::AoMorrer);
+#if WITH_EDITOR
+        Vida->OnHealthChanged.AddUniqueDynamic(this,&ThisClass::MedirDano);
+#endif
+    }
+    auto* B=Controle->FindComponentByClass<UCRBolsaComponent>();
+    if (!B) { B=NewObject<UCRBolsaComponent>(Controle); B->RegisterComponent(); }
+    B->Preparar();
+    Lista.AddDefaulted_GetRef().Estado=PS;
+    ++Vivos;
+    Ator->ForceNetUpdate();
+    return true;
+}
+
+void UCRFluxoPartidaComponent::Preencher()
+{
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+    {
+        auto* PC=It->Get();
+        if (!PC || !PC->PlayerState || Posicao(PC->PlayerState)!=INDEX_NONE) continue;
+        if (Lista.Num()>=Capacidade)
+        {
+            const int32 I=Lista.IndexOfByPredicate([](const FCRParticipante& J){return J.Estado && J.Estado->IsABot();});
+            if (I==INDEX_NONE) { CRPartida::Desocupar(PC); continue; }
+            auto* C=Lista[I].Estado->GetOwningController();
+            Lista.RemoveAt(I);
+            --Vivos;
+            CRPartida::Desocupar(C);
+            if (C) C->Destroy();
+        }
+        Inscrever(PC);
+    }
+    if (!Lista.Num()) return;
+    if (!Limite) Mudar(ECRFase::Saguao,Config->TempoSaguao);
+    if (Lista.Num()>=Capacidade) return;
+    auto* GM=GetWorld()->GetAuthGameMode<ALyraGameMode>();
+    auto* Classe=Config->ClasseBot.LoadSynchronous();
+    if (!Classe || !GM) return;
+    FActorSpawnParameters Params;
+    Params.ObjectFlags|=RF_Transient;
+    Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    // Distribui a criação dos bots para evitar um pico no início do PIE.
+    for (int32 N=0;N<3 && Lista.Num()<Capacidade;++N)
+    {
+        auto* C=GetWorld()->SpawnActor<AAIController>(Classe,FVector::ZeroVector,FRotator::ZeroRotator,Params);
+        if (!C) return;
+        if (C->PlayerState) C->PlayerState->SetPlayerName(FString::Printf(TEXT("Calmon %02d"),Lista.Num()+1));
+        GM->GenericPlayerInitialization(C);
+        if (!Inscrever(C)) { C->Destroy(); return; }
+    }
+}
+
+void UCRFluxoPartidaComponent::MedirDano(ULyraHealthComponent* Vida,float Antes,float Depois,AActor* Autor)
+{
+    if (Depois>=Antes || !Autor || !Vida || !GetOwner()->HasAuthority()) return;
+    auto* P=Cast<APawn>(Vida->GetOwner());
+    auto* PS=Cast<APlayerState>(Autor);
+    if (auto* A=Cast<APawn>(Autor)) PS=A->GetPlayerState();
+    if (auto* C=Cast<AController>(Autor)) PS=C->PlayerState;
+    if (!PS && Autor->GetInstigator()) PS=Autor->GetInstigator()->GetPlayerState();
+    if (P && PS && PS->IsABot() && PS!=P->GetPlayerState()) ++AcertosBots;
+}
+void UCRFluxoPartidaComponent::AoMorrer(AActor* Ator)
+{
+    if (!GetOwner()->HasAuthority() || Fase==ECRFase::Fim || Fase==ECRFase::Saguao) return;
+    for (int32 I=0;I<Lista.Num();++I)
+        if (Lista[I].Estado && Lista[I].Estado->GetPawn()==Ator) { RegistrarSaida(I); return; }
+}
+
+void UCRFluxoPartidaComponent::RegistrarSaida(int32 I)
+{
+    if (Lista[I].Lugar || Vivos<1) return;
+    APawn* P=IsValid(Lista[I].Estado)?Lista[I].Estado->GetPawn():nullptr;
+    auto* V=P?P->FindComponentByClass<UCRVooComponent>():nullptr;
+    UE_LOG(LogTemp,Display,TEXT("CR_SAIDA indice=%d estado=%d local=%s"),I,V?int32(V->Estado):-1,P?*P->GetActorLocation().ToCompactString():TEXT("sem pawn"));
+    Lista[I].Lugar=Vivos--;
+    if (P && P->GetController())
+        if (auto* B=P->GetController()->FindComponentByClass<UCRBolsaComponent>()) B->Esvaziar(true);
+    if (IsValid(Lista[I].Estado) && !Lista[I].Estado->IsABot()) Lista[I].Estado->SetIsOnlyASpectator(true);
+    GetOwner()->ForceNetUpdate();
+}
+
+void UCRFluxoPartidaComponent::Encerrar()
+{
+    for (auto& J:Lista)
+        if (!J.Lugar && J.Estado)
+        {
+            J.Lugar=1;
+            CRPartida::PausarIA(J.Estado->GetOwningController(),true);
+            if (auto* P=Cast<ACharacter>(J.Estado->GetPawn()))
+                P->GetCharacterMovement()->DisableMovement();
+        }
+    if (IsValid(Zona)) Zona->Destroy();
+    Zona=nullptr;
+    Mudar(ECRFase::Fim,Config->TempoResultado);
+}
+
+void UCRFluxoPartidaComponent::AtualizarPainel()
+{
+    APlayerController* PC=GetWorld()->GetFirstPlayerController();
+    if (!PC || !PC->IsLocalPlayerController() || !PC->PlayerState) return;
+    if (!Painel && PC->GetLocalPlayer())
+    {
+        Painel=CreateWidget<UCRPainel>(PC,UCRPainel::StaticClass());
+        if (Painel) {Painel->SetVisibility(ESlateVisibility::HitTestInvisible); Painel->AddToPlayerScreen(60);}
+    }
+    if (Painel) Painel->Atualizar(*this);
+    const auto* V=PC->GetPawn()?PC->GetPawn()->FindComponentByClass<UCRVooComponent>():nullptr;
+    bool bLivre=V && V->Estado==ECRVoo::Solo && Fase!=ECRFase::Fim && Fase!=ECRFase::Saguao;
+    APlayerState* Bloquear=(!bLivre || Posicao(PC->PlayerState)!=0)?PC->PlayerState.Get():nullptr;
+    if (LocalBloqueado.Get()!=Bloquear)
+    {
+        CRPartida::Entrada(LocalBloqueado.Get(),false);
+        LocalBloqueado=Bloquear;
+        CRPartida::Entrada(Bloquear,true);
+    }
+}
+
+void UCRFluxoPartidaComponent::Atualizar()
+{
+    if (GetNetMode()!=NM_DedicatedServer) AtualizarPainel();
+    if (!GetOwner()->HasAuthority()) return;
+    if (!bPronto)
+    {
+        auto* XP=GetOwner()->FindComponentByClass<ULyraExperienceManagerComponent>();
+        if (!XP || !XP->IsExperienceLoaded()) return;
+        bPronto=true;
+        NovoSaguao();
+    }
+    if (Fase==ECRFase::Fim)
+    {
+        if (Restante()<=0) NovoSaguao();
+        return;
+    }
+    for (int32 I=Lista.Num()-1;I>=0;--I)
+    {
+        auto* PS=Lista[I].Estado.Get();
+        if (Lista[I].Lugar)
+        {
+            if (IsValid(PS) && PS->GetPawn())
+            {
+                auto* H=PS->GetPawn()->FindComponentByClass<ULyraHealthComponent>();
+                if (H && !H->IsDeadOrDying()) CRPartida::Desocupar(PS->GetOwningController());
+            }
+            continue;
+        }
+        if (!IsValid(PS) || !PS->GetOwningController() || !PS->GetPawn())
+        {
+            if (Fase==ECRFase::Saguao) { Lista.RemoveAt(I); --Vivos; }
+            else RegistrarSaida(I);
+        }
+    }
+    if (Fase==ECRFase::Saguao)
+    {
+        Preencher();
+        for (auto& J:Lista)
+            if (J.Estado && J.Estado->IsABot()) CRPartida::PausarIA(J.Estado->GetOwningController(),true);
+        if (Vivos==Capacidade && Limite && Restante()<=0) IniciarVoo();
+        return;
+    }
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if (auto* PC=It->Get(); PC && PC->PlayerState && PC->GetPawn() && Posicao(PC->PlayerState)==INDEX_NONE)
+            CRPartida::Desocupar(PC);
+    if (Vivos<=1) { Encerrar(); return; }
+    if (Fase==ECRFase::Aviao || Fase==ECRFase::Queda) AcompanharVoo();
+}
+
+void UCRFluxoPartidaComponent::IniciarVoo()
+{
+    Aeronave=GetWorld()->SpawnActor<ACRAviao>();
+    if (!Aeronave) return;
+    Aeronave->Iniciar(*Config);
+    Mudar(ECRFase::Aviao,Aeronave->Duracao);
+    Loot=GetWorld()->SpawnActor<ACRGeradorLoot>();
+    if (Loot) Loot->Inicializar(Config);
+    Zona=GetWorld()->SpawnActor<ACRZona>();
+    if (Zona) Zona->Iniciar(Config);
+    int32 I=0;
+    for (auto& J:Lista)
+        if (J.Estado && J.Estado->GetPawn())
+        {
+            auto* V=NewObject<UCRVooComponent>(J.Estado->GetPawn());
+            V->RegisterComponent();
+            V->Embarcar(Aeronave,Config,I++);
+        }
+}
+
+void UCRFluxoPartidaComponent::AcompanharVoo()
+{
+    int32 Bordo=0,Ar=0;
+    for (auto& J:Lista)
+        if (!J.Lugar && J.Estado && J.Estado->GetPawn())
+            if (auto* V=J.Estado->GetPawn()->FindComponentByClass<UCRVooComponent>())
+            {
+                Bordo+=V->Estado==ECRVoo::Bordo;
+                Ar+=V->Estado!=ECRVoo::Solo;
+            }
+    if (!Bordo && Fase==ECRFase::Aviao)
+    {
+        if (Aeronave) Aeronave->SetLifeSpan(2);
+        Mudar(ECRFase::Queda);
+    }
+    if (!Ar && Fase==ECRFase::Queda)
+    {
+        Mudar(ECRFase::Combate);
+        // Cada bot já iniciou a busca ao tocar o chão.
+    }
+}

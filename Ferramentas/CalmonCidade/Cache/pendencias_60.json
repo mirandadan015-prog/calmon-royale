@@ -1,0 +1,107 @@
+{
+  "mapa": "/CalmonRoyale/Maps/L_MiguelCalmon",
+  "fontes": {
+    "ruas_recortadas": 31,
+    "ruas_origem": 471,
+    "areas_origem": 37,
+    "pontos_origem": 45,
+    "trechos": 306,
+    "areas": 29,
+    "pontos": 45,
+    "centro_m": [
+      -70.0,
+      15.8
+    ],
+    "excluidos": {
+      "ruas — sem extensão dentro do terreno": 166,
+      "areas — polígono vazio, externo ou sem área": 8
+    },
+    "avisos": [
+      "Itens não usados — ruas — sem extensão dentro do terreno (166), areas — polígono vazio, externo ou sem área (8)"
+    ],
+    "topo_m": [
+      -330.0,
+      657.0,
+      -8.5859375
+    ]
+  },
+  "assinatura": "67fa94214f3db7796d8291976eab643787ee0f5c9c086da5ad5d030dc31708c5",
+  "etapas": {
+    "20": {
+      "atores": 105,
+      "componentes": 527,
+      "instancias": 79997,
+      "splines": 306,
+      "itens": {}
+    },
+    "30": {
+      "atores": 101,
+      "componentes": 1241,
+      "instancias": 96178,
+      "placas": 10,
+      "itens": {
+        "acessiveis": 883,
+        "sobrados": 736,
+        "comercios": 727,
+        "quarteiroes": 190,
+        "casas": 5886
+      }
+    },
+    "40": {
+      "atores": 31,
+      "componentes": 333,
+      "instancias": 8017,
+      "placas": 3,
+      "itens": {
+        "referencias_rasas": 9,
+        "estadio": 1,
+        "mercado": 1,
+        "feira": 1,
+        "pracas": 29,
+        "pontos": 45,
+        "portais": 1,
+        "bairro": 19,
+        "coretos": 1
+      }
+    },
+    "50": {
+      "atores": 55,
+      "componentes": 832,
+      "instancias": 18915,
+      "itens": {
+        "lixeiras": 583,
+        "arvores_de_rua": 1051,
+        "carros": 89,
+        "muros_com_portao": 763,
+        "vaos_de_fiacao": 842,
+        "postes": 1365
+      }
+    }
+  },
+  "perfil": {
+    "r.Streaming.PoolSize": 1500,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.Nanite": 1,
+    "sg.ShadowQuality": 3,
+    "sg.GlobalIlluminationQuality": 3,
+    "sg.ViewDistanceQuality": 3,
+    "sg.TextureQuality": 3
+  },
+  "orcamento": {
+    "chamadas_estimadas_centro": 2355,
+    "sem_camada_hlod": 0,
+    "malhas_curvas_plugin": [
+      "SM_CC_Cone",
+      "SM_CC_Cylinder",
+      "SM_CC_Sphere"
+    ]
+  },
+  "criterio": "Uma chamada por componente de cidade no alcance radial. Sem passes adicionais ou oclusão.",
+  "fps_medido": null,
+  "vram_medida": null,
+  "pendencias": [
+    "igreja",
+    "caixas_agua",
+    "degraus"
+  ]
+}

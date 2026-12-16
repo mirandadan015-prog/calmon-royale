@@ -1,0 +1,261 @@
+#include "CRLoot.h"
+#include "CRFluxoPartidaComponent.h"
+#include "CRZona.h"
+#include "Character/LyraHealthComponent.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "AbilitySystem/Attributes/LyraHealthSet.h"
+#include "LyraGameplayTags.h"
+#include "System/LyraGameData.h"
+#include "Inventory/LyraInventoryManagerComponent.h"
+#include "Inventory/LyraInventoryItemDefinition.h"
+#include "Equipment/LyraQuickBarComponent.h"
+#include "Equipment/LyraPickupDefinition.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "Engine/World.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
+#include "TimerManager.h"
+#include "Net/UnrealNetwork.h"
+#include "InputCoreTypes.h"
+
+namespace CRBolsa
+{
+// Nem todas as classes do Lyra exportam seus símbolos. A ponte chama as mesmas
+// UFunctions públicas dos Blueprints, sem alterar a ABI de LyraGame.
+ULyraQuickBarComponent* Barra(AActor* C)
+{
+    UClass* Tipo=FindObject<UClass>(nullptr,TEXT("/Script/LyraGame.LyraQuickBarComponent"));
+    return Tipo?static_cast<ULyraQuickBarComponent*>(C->FindComponentByClass(Tipo)):nullptr;
+}
+void Slot(ULyraQuickBarComponent* B,int32 I,ULyraInventoryItemInstance* Objeto)
+{
+    struct FParametros { int32 Indice; ULyraInventoryItemInstance* Item; } Args{I,Objeto};
+    B->ProcessEvent(B->FindFunctionChecked(Objeto?TEXT("AddItemToSlot"):TEXT("RemoveItemFromSlot")),&Args);
+    if (Objeto)
+    {
+        int32 Indice=I;
+        B->ProcessEvent(B->FindFunctionChecked(TEXT("SetActiveSlotIndex")),&Indice);
+    }
+}
+int32 Valor(ULyraInventoryItemInstance* Item,bool Reserva,int32 Novo=-1)
+{
+    FGameplayTag Tag=FGameplayTag::RequestGameplayTag(Reserva?TEXT("Lyra.ShooterGame.Weapon.SpareAmmo"):TEXT("Lyra.ShooterGame.Weapon.MagazineAmmo"));
+    struct FParametros { FGameplayTag Tag; int32 Valor; } Args{Tag,0};
+    Item->ProcessEvent(Item->FindFunctionChecked(TEXT("GetStatTagStackCount")),&Args);
+    const int32 Antes=Args.Valor;
+    if (Novo>=0 && Novo!=Antes)
+    {
+        Args.Valor=FMath::Abs(Novo-Antes);
+        Item->ProcessEvent(Item->FindFunctionChecked(Novo>Antes?TEXT("AddStatTagStack"):TEXT("RemoveStatTagStack")),&Args);
+    }
+    return Antes;
+}
+}
+
+UCRColeteGE::UCRColeteGE()
+{
+    DurationPolicy=EGameplayEffectDurationType::Infinite;
+    auto& Mod=Modifiers.AddDefaulted_GetRef();
+    Mod.Attribute=ULyraHealthSet::GetDamageAttribute();
+    Mod.ModifierOp=EGameplayModOp::MultiplyAdditive;
+    Mod.ModifierMagnitude=FScalableFloat(.7f);
+}
+
+UCRKitAbility::UCRKitAbility()
+{
+    InstancingPolicy=EGameplayAbilityInstancingPolicy::InstancedPerActor;
+    NetExecutionPolicy=EGameplayAbilityNetExecutionPolicy::ServerOnly;
+}
+void UCRKitAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* Info,const FGameplayAbilityActivationInfo Ativacao,const FGameplayEventData* Evento)
+{
+    Pulsos=0;
+    GetWorld()->GetTimerManager().SetTimer(Relogio,this,&ThisClass::Pulso,1,true);
+}
+void UCRKitAbility::Pulso()
+{
+    AActor* Avatar=GetAvatarActorFromActorInfo();
+    auto* H=Avatar?Avatar->FindComponentByClass<ULyraHealthComponent>():nullptr;
+    auto* ASC=GetAbilitySystemComponentFromActorInfo();
+    if (!H || !ASC || H->IsDeadOrDying()) {EndAbility(CurrentSpecHandle,CurrentActorInfo,CurrentActivationInfo,false,true); return;}
+    auto Spec=ASC->MakeOutgoingSpec(ULyraGameData::Get().HealGameplayEffect_SetByCaller.LoadSynchronous(),1,ASC->MakeEffectContext());
+    if (Spec.IsValid())
+    {
+        Spec.Data->SetSetByCallerMagnitude(LyraGameplayTags::SetByCaller_Heal,10);
+        ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+    }
+    if (++Pulsos==5) EndAbility(CurrentSpecHandle,CurrentActorInfo,CurrentActivationInfo,false,false);
+}
+void UCRKitAbility::EndAbility(const FGameplayAbilitySpecHandle H,const FGameplayAbilityActorInfo* I,const FGameplayAbilityActivationInfo A,bool R,bool Cancelar)
+{
+    GetWorld()->GetTimerManager().ClearTimer(Relogio);
+    Super::EndAbility(H,I,A,R,Cancelar);
+}
+
+ACRCaixa::ACRCaixa()
+{
+    bReplicates=true;
+    SetNetCullDistanceSquared(8000.f*8000);
+    auto* Corpo=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Bau"));
+    SetRootComponent(Corpo);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cubo(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    Corpo->SetStaticMesh(Cubo.Object);
+    Corpo->SetWorldScale3D(FVector(.82,.5,.42));
+    Corpo->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Corpo->SetCanEverAffectNavigation(false);
+    Corpo->SetCastShadow(false);
+}
+UCRBolsaComponent::UCRBolsaComponent()
+{
+    SetIsReplicatedByDefault(true);
+    PrimaryComponentTick.bCanEverTick=true;
+}
+void UCRBolsaComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UCRBolsaComponent,Kits);
+    DOREPLIFETIME(UCRBolsaComponent,bColete);
+}
+void UCRBolsaComponent::Preparar()
+{
+    if (!GetOwner()->FindComponentByClass<ULyraInventoryManagerComponent>())
+    {
+        auto* Inv=NewObject<ULyraInventoryManagerComponent>(GetOwner());
+        Inv->RegisterComponent();
+    }
+    if (!Cast<APlayerController>(GetOwner())) SetComponentTickEnabled(false);
+    Esvaziar(false);
+}
+int32 UCRBolsaComponent::Armas() const
+{
+    int32 N=0;
+    if (auto* B=CRBolsa::Barra(GetOwner()))
+        for (auto* I:B->GetSlots()) if (I) ++N;
+    return N;
+}
+
+bool UCRBolsaComponent::Guardar(FCRItem Item)
+{
+    AController* C=CastChecked<AController>(GetOwner());
+    if (!C->HasAuthority() || !C->GetPawn()) return false;
+    auto* F=GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+    if (!F || !F->Loot || !F->Loot->Territorio) return false;
+    auto* T=F->Loot->Territorio.Get();
+    auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(C->PlayerState);
+    auto* Inv=C->FindComponentByClass<ULyraInventoryManagerComponent>();
+    auto* B=CRBolsa::Barra(C);
+    if (!ASC || !Inv || !B) return false;
+    if (Item.Tipo==ECRItem::Colete)
+    {
+        if (bColete) return false;
+        Protecao=ASC->ApplyGameplayEffectToSelf(GetDefault<UCRColeteGE>(),1,ASC->MakeEffectContext());
+        bColete=Protecao.IsValid();
+        return bColete;
+    }
+    if (Item.Tipo==ECRItem::Kit) {++Kits; return true;}
+    if (Item.Tipo==ECRItem::Cura)
+    {
+        auto* H=C->GetPawn()->FindComponentByClass<ULyraHealthComponent>();
+        if (!H || H->GetHealth()>=H->GetMaxHealth() || !T->Cura) return false;
+        ASC->ApplyGameplayEffectToSelf(T->Cura.GetDefaultObject(),1,ASC->MakeEffectContext());
+        return true;
+    }
+    const auto Itens=B->GetSlots();
+    if (Item.Tipo==ECRItem::Municao)
+    {
+        int32 Ativo=B->GetActiveSlotIndex();
+        if (!Itens.IsValidIndex(Ativo) || !Itens[Ativo]) return false;
+        int32 Anterior=CRBolsa::Valor(Itens[Ativo],true);
+        CRBolsa::Valor(Itens[Ativo],true,Anterior+F->Config->ReservaMunicao);
+        return true;
+    }
+    int32 Livre=Itens.IndexOfByKey(nullptr);
+    if (Livre<0 || Livre>2 || !T->Definicoes.IsValidIndex(int32(Item.Tipo))) return false;
+    TSubclassOf<ULyraInventoryItemDefinition> Classe=T->Definicoes[int32(Item.Tipo)]->InventoryItemDefinition;
+    if (Item.Definicao) Classe=Item.Definicao;
+    if (!Classe.GetGCPtr()) return false;
+    auto* Inst=Inv->AddItemDefinition(Classe,1);
+    if (!Inst) return false;
+    if (Item.Reserva>=0) CRBolsa::Valor(Inst,true,Item.Reserva);
+    if (Item.Carga>=0) CRBolsa::Valor(Inst,false,Item.Carga);
+    CRBolsa::Slot(B,Livre,Inst);
+    return true;
+}
+
+ACRCaixa* UCRBolsaComponent::Esvaziar(bool bCaixa)
+{
+    auto* C=CastChecked<AController>(GetOwner());
+    if (!C->HasAuthority()) return nullptr;
+    auto* B=CRBolsa::Barra(C);
+    auto* Inv=C->FindComponentByClass<ULyraInventoryManagerComponent>();
+    ACRCaixa* Bau=nullptr;
+    if (bCaixa && C->GetPawn())
+    {
+        FVector A=C->GetPawn()->GetActorLocation();
+        FHitResult Hit;
+        if (GetWorld()->LineTraceSingleByObjectType(Hit,A,A-FVector(0,0,30000),FCollisionObjectQueryParams(ECC_WorldStatic)))
+            A=Hit.ImpactPoint+FVector(0,0,21);
+        Bau=GetWorld()->SpawnActor<ACRCaixa>(A,FRotator::ZeroRotator);
+    }
+    if (B)
+    {
+        const auto Itens=B->GetSlots();
+        for (int32 I=0;I<Itens.Num();++I)
+            if (Itens[I]) CRBolsa::Slot(B,I,nullptr);
+    }
+    if (Inv)
+        for (auto* Inst:Inv->GetAllItems())
+            if (Inst)
+            {
+                if (Bau)
+                {
+                    FCRItem Item{ECRItem::Pistola};
+                    Item.Definicao=Inst->GetItemDef().GetGCPtr().Get();
+                    Item.Reserva=CRBolsa::Valor(Inst,true);
+                    Item.Carga=CRBolsa::Valor(Inst,false);
+                    Bau->Classes.Add(Item.Definicao);
+                    Bau->Itens.Add(Item);
+                }
+                Inv->RemoveItemInstance(Inst);
+            }
+    if (Bau)
+    {
+        if (bColete) Bau->Itens.Add(FCRItem{ECRItem::Colete});
+        for (int32 I=0;I<Kits;++I) Bau->Itens.Add(FCRItem{ECRItem::Kit});
+    }
+    if (bColete)
+        if (auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(C->PlayerState))
+            ASC->RemoveActiveGameplayEffect(Protecao);
+    bColete=false;
+    Kits=0;
+    return Bau;
+}
+
+void UCRBolsaComponent::ServerInteragir_Implementation(bool Kit)
+{
+    auto* C=CastChecked<AController>(GetOwner());
+    auto* F=GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+    if (!C->GetPawn() || !F || !F->Loot || F->Posicao(C->PlayerState)!=0 || F->Fase==ECRFase::Fim) return;
+    double T=GetWorld()->GetTimeSeconds();
+    if (T-UltimoUso<.2) return;
+    UltimoUso=T;
+    if (!Kit) {F->Loot->Interagir(C->GetPawn()); return;}
+    auto* ASC=UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(C->PlayerState);
+    auto* H=C->GetPawn()->FindComponentByClass<ULyraHealthComponent>();
+    if (Kits<=0 || !ASC || !H || H->GetHealth()>=H->GetMaxHealth() || ASC->FindAbilitySpecFromClass(UCRKitAbility::StaticClass())) return;
+    FGameplayAbilitySpec Spec(UCRKitAbility::StaticClass(),1);
+    if (ASC->GiveAbilityAndActivateOnce(Spec).IsValid()) --Kits;
+}
+void UCRBolsaComponent::TickComponent(float Dt,ELevelTick F,FActorComponentTickFunction* Fn)
+{
+    Super::TickComponent(Dt,F,Fn);
+    if (auto* PC=Cast<APlayerController>(GetOwner());PC && PC->IsLocalController())
+    {
+        if (PC->WasInputKeyJustPressed(EKeys::E)) ServerInteragir(false);
+        if (PC->WasInputKeyJustPressed(EKeys::H)) ServerInteragir(true);
+    }
+}
