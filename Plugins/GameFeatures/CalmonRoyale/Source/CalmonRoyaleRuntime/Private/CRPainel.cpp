@@ -16,7 +16,7 @@ TSharedRef<SWidget> UCRPainel::RebuildWidget()
     return SNew(SOverlay).Visibility(EVisibility::HitTestInvisible)
         +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24,40)
         [
-            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            SAssignNew(CaixaLegada,SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
             .BorderBackgroundColor(FLinearColor(0.012f,0.028f,0.06f,0.88f)).Padding(FMargin(18,10))
             [
                 SAssignNew(Contador,STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold",16))
@@ -34,7 +34,31 @@ TSharedRef<SWidget> UCRPainel::RebuildWidget()
 void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
 {
     if (!Contador || !Resultado || !GetOwningPlayer()) return;
-    if(UCRPontos::Ativo(GetWorld()))Navegar(F);
+    if(UCRPontos::Ativo(GetWorld()))
+    {
+        Navegar(F);
+#if WITH_EDITOR
+        if(!FParse::Param(FCommandLine::Get(),TEXT("CRHUDAnterior")))
+#endif
+        {
+            if(!Visor51)Visor51=MakeShared<FCRVisor51>();
+            CaixaLegada->SetVisibility(EVisibility::Collapsed);
+            Visor51->Atualizar(GetOwningPlayer(),F);
+            const int Lugar=F.Posicao(GetOwningPlayer()->PlayerState);
+            FString Texto;
+            if(!Aberto)
+            {
+                if(Lugar>0)
+                {
+                    if(Lugar==1)Texto=TEXT("CALMON É SEU!\n");
+                    Texto+=FString::Printf(TEXT("#%d de %d"),Lugar,F.Lista.Num());
+                }
+                else if(Lugar==INDEX_NONE&&F.Fase!=ECRFase::Saguao)Texto=TEXT("Aguarde a próxima rodada");
+            }
+            Resultado->SetText(FText::FromString(Texto));
+            return;
+        }
+    }
     const TCHAR* Nomes[]={TEXT("Saguão"),TEXT("Avião da Feira"),TEXT("Queda"),TEXT("Combate"),TEXT("Resultado")};
     FString Linha=FString::Printf(TEXT("%s   •   %d vivos"),Nomes[int32(F.Fase)],F.Vivos);
     if (F.Limite>0) Linha+=FString::Printf(TEXT("   %ds"),FMath::CeilToInt(F.Restante()));
@@ -73,6 +97,7 @@ void UCRPainel::Atualizar(const UCRFluxoPartidaComponent& F)
 void UCRPainel::ReleaseSlateResources(bool bReleaseChildren)
 {
     Super::ReleaseSlateResources(bReleaseChildren);
+    Visor51.Reset();CaixaLegada.Reset();
     Contador.Reset();
     Resultado.Reset();
 }

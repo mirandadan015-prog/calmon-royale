@@ -12,6 +12,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "InputCoreTypes.h"
+#include "CRHUD51.inl"
 
 void UCRPainel::AbrirMapa(bool Mostrar)
 {
@@ -116,18 +117,28 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
 {
     Layer=Super::NativePaint(Args,G,Culling,Out,Layer,Style,Enabled);
     auto* P=GetOwningPlayerPawn();auto* PC=GetOwningPlayer();
-    if(!Carta||!Partida||!P||!PC||!Carta->Carta)return Layer;
-    if(auto* Roupas=P->FindComponentByClass<UCRTrajes>();Roupas&&Roupas->MenuAtual)return Layer;
+    if(!Carta||!Partida||!PC||!Carta->Carta)return Layer;
+    if(auto* Roupas=P?P->FindComponentByClass<UCRTrajes>():nullptr;Roupas&&Roupas->MenuAtual)return Layer;
     using D=FVector2D;
     using Cor=FLinearColor;
     using Draw=FSlateDrawElement;
     const D Size=G.GetLocalSize();double W=Size.X,H=Size.Y;
     if(W<2||H<2)return Layer;
+    CRInterface::FArte Arte(G,Out,Layer);
+    const double U=Arte.S;
+    if(Visor51&&!Aberto)
+    {
+        const int Lugar=Partida->Posicao(PC->PlayerState);
+        const bool Fim=Partida->Fase==ECRFase::Fim;
+        Visor51->Pintar(Arte,*Partida,Lugar>1,Fim);
+        if(Fim||Lugar>1||!P)return Layer+1;
+    }
+    if(!P)return Layer+1;
     auto Renderer=FSlateApplication::Get().GetRenderer();auto Fontes=Renderer->GetFontMeasureService();
     constexpr auto E=ESlateDrawEffect::None;
-    const Cor Noite(.009f,.023f,.038f,.92f),Branco(1,1,.961f),Amarelo(1,.65f,.065f),Azul(.016f,.35f,1),Agua(.18f,1,.78f);
-    const auto* FundoBranco=FCoreStyle::Get().GetBrush("WhiteBrush");
-    auto Ret=[&](D A,D T,Cor C){Draw::MakeBox(Out,Layer,G.ToPaintGeometry(FVector2f(T),FSlateLayoutTransform(FVector2f(A))),FundoBranco,E,C);};
+    const Cor Noite(.009f,.023f,.038f,.92f),Branco(1,1,.961f),Amarelo=Arte.Ouro,Azul(.016f,.35f,1),Agua(.18f,1,.78f);
+
+
     auto Linha=[&](D A,D B,Cor C,float L=2){Draw::MakeLines(Out,Layer,G.ToPaintGeometry(),TArray<FVector2f>{FVector2f(A),FVector2f(B)},E,C,true,L);};
     auto Txt=[&](const FString& T,D A,int Pt,Cor C,bool Placa=false)
     {
@@ -135,7 +146,10 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         D Dim=Fontes->Measure(T,Font);
         auto Write=[&](D Pos,Cor Tinta){Draw::MakeText(Out,Layer,G.ToPaintGeometry(FVector2f(Dim+D(4,4)),FSlateLayoutTransform(FVector2f(Pos))),T,Font,E,Tinta);};
         D Ponto=A-Dim*.5;
-        if(Placa)Ret(Ponto-D(7,3),Dim+D(14,6),Noite);
+        if(Placa)
+        {
+            Arte.Sombra((Ponto.X-11)/U,(Ponto.Y-3)/U,(Dim.X+22)/U,(Dim.Y+6)/U,8,.85f);Arte.Enviar();
+        }
         else Write(Ponto+D(1,1),Cor::Black);
         ++Layer;Write(Ponto,C);
     };
@@ -147,7 +161,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     D Eu=Bordo&&V->Aviao?D(V->Aviao->GetActorLocation()):D(P->GetActorLocation());
     const bool M=Aberto;
     const double R=M?FMath::Min(H*.418,W*.393):FMath::Clamp(H*.105,73.,121.);
-    D Centro=M?D(W*.427,H*.507):D(R+28,R+26);
+    D Centro=M?D(W*.427,H*.507):D(R+W*.033,R+H*.097);
     const double Zoom=R/(M?100000.:Voo?49000.:22500.);
     const double Ang=M?0.:Grau;
     auto Projetar=[&](D A){return Centro+((M?A:A-Eu)*Zoom).GetRotated(-Ang);};
@@ -155,9 +169,11 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     ++Layer;
     if(M)
     {
-        Ret(D(0,0),Size,Cor(.005f,.013f,.024f,.94f));
-        Ret(Centro-D(R+4,R+4),D(2*R+8,2*R+8),Cor(.16f,.37f,.34f));
-        Txt(TEXT("M I G U E L    C A L M O N     /     B A"),D(Centro.X,H*.043),16,Agua);
+        Arte.Sombra(0,0,W/U,H/U,0,.97f);
+        Arte.Sombra(W*.769/U,H*.085/U,W*.187/U,H*.83/U,29,.88f);
+        Arte.Plano((Centro.X-R-2)/U,(Centro.Y-R-2)/U,(2*R+4)/U,(2*R+4)/U,0,Amarelo);
+        Arte.Plano(W*.79/U,H*.135/U,14,36,11,Amarelo);Arte.Enviar();
+        Txt(TEXT("M I G U E L    C A L M O N     /     B A"),D(Centro.X,H*.047),16,Amarelo);
         Txt(TEXT("OpenStreetMap © colaboradores    •    2 km × 2 km"),D(Centro.X,H*.959),10,Branco);
     }
     ++Layer;
@@ -215,8 +231,8 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         D A=Projetar(D(V->Aviao->Inicio)),B=Projetar(D(V->Aviao->Fim));
         for(int I=0;I<90;I+=2)
         {
-            D U=FMath::Lerp(A,B,I/90.),Q=FMath::Lerp(A,B,(I+1)/90.);
-            if(Dentro(U)&&Dentro(Q))Linha(U,Q,Amarelo,3);
+            D Trecho=FMath::Lerp(A,B,I/90.),Q=FMath::Lerp(A,B,(I+1)/90.);
+            if(Dentro(Trecho)&&Dentro(Q))Linha(Trecho,Q,Amarelo,3);
         }
         auto Av=Projetar(D(V->Aviao->GetActorLocation()));
         if(Dentro(Av))Circ(Av,11,Amarelo,3);
@@ -279,31 +295,33 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         if(Carta->Lugares.ContainsByPredicate([](const FCRLocal& Lugar){return Lugar.Confianca.Equals(TEXT("A confirmar"),ESearchCase::IgnoreCase);}))Txt(TEXT("* A confirmar"),D(X,H*.867),10,Branco);
         return Layer+1;
     }
-    Circ(Centro,R+2,Noite,7);Circ(Centro,R+1,Branco,1.75f);
-    Txt(TEXT("N"),Centro+D(0,-R).GetRotated(-Grau),11,Agua,true);
+    Circ(Centro,R+2,Noite,4);Circ(Centro,R+1,Amarelo,1.65f);
+    Txt(TEXT("N"),Centro+D(0,-R).GetRotated(-Grau),11,Amarelo,true);
     Txt(Voo?TEXT("M   Mapa   /   Pouso em verde"):TEXT("M   Mapa"),Centro+D(0,R+24),10,Branco,true);
     const double Passo=FMath::Min(3.86,W*.00196);
-    Ret(D(W*.5-Passo*58,12),D(Passo*116,52),Cor(.005f,.022f,.035f,.64f));
+    const double Top=H*.033;
+    Arte.Sombra((W*.5-Passo*60)/U,Top/U,Passo*120/U,47/U,15,.56f);Arte.Enviar();
+    Linha(D(W*.5-Passo*54,Top),D(W*.5+Passo*54,Top),Amarelo,1.25);
     const TCHAR* Rosa[]={TEXT("N"),TEXT("NE"),TEXT("L"),TEXT("SE"),TEXT("S"),TEXT("SO"),TEXT("O"),TEXT("NO")};
     for(int I=0;I<360;I+=5)
     {
         double Dg=FRotator::NormalizeAxis(I-Grau);if(FMath::Abs(Dg)>56)continue;
         double X=W*.5+Dg*Passo;
-        Linha(D(X,14),D(X,I%15?19:26),Branco,1);
-        if(!(I%15)&&FMath::Abs(Dg)>8)Txt(I%45?FString::FromInt(I):FString(Rosa[I/45]),D(X,40),I%45?9:11,Branco);
+        Linha(D(X,Top+2),D(X,Top+(I%15?7:14)),Branco,1);
+        if(!(I%15)&&FMath::Abs(Dg)>8)Txt(I%45?FString::FromInt(I):FString(Rosa[I/45]),D(X,Top+27),I%45?9:11,Branco);
     }
-    Txt(FString::Printf(TEXT("%03d°"),int32(FMath::RoundToInt(Grau)%360)),D(W*.5,39),14,Agua,true);
+    Txt(FString::Printf(TEXT("%03d°"),int32(FMath::RoundToInt(Grau)%360)),D(W*.5,Top+27),14,Amarelo,true);
     if(Marcado)
     {
         D Delta=Alvo-Eu;
         double Dir=FMath::RadiansToDegrees(FMath::Atan2(Delta.Y,Delta.X))+90;
         double X=W*.5+Passo*FMath::Clamp(FRotator::NormalizeAxis(Dir-Grau),-57.,57.);
-        Txt(FString::Printf(TEXT("◆  %d m"),int(Delta.Size()/100)),D(X,76),11,Amarelo,true);
+        Txt(FString::Printf(TEXT("◆  %d m"),int(Delta.Size()/100)),D(X,Top+63),11,Amarelo,true);
     }
     if(LocalAtual>=0&&GetWorld()->GetTimeSeconds()<Ate)
         Txt(Carta->Lugares[LocalAtual].Titulo(),D(W*.5,H*.205),26,Branco,true);
     if(Voo)Txt(FString::Printf(TEXT("POUSO  ~%d m     %s"),int((Pouso-Eu).Size()/100),Bordo?TEXT("ESPAÇO   Saltar"):V->Estado==ECRVoo::Livre?TEXT("ESPAÇO   Abrir"):TEXT("A / D   Virar")),D(W*.5,H*.855),13,Agua,true);
-    else if(auto* B=PC->FindComponentByClass<UCRBolsaComponent>())
+    else if(!Visor51)if(auto* B=PC->FindComponentByClass<UCRBolsaComponent>())
     {
         Txt(B->bColete?TEXT("COLETE ATIVO"):TEXT("SEM COLETE"),D(W*.5,H-37),10,B->bColete?Agua:Branco,true);
     }

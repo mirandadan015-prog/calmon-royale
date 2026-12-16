@@ -52,3 +52,5 @@ Materiais em Pessoas.py e Rebake.py criados no Blender e no Unreal a partir dos 
 Etapa 5, ajustes após a referência visual. Composição de iluminação, interface e cenário de prévia próprios. Material de nuvem e formas básicas referenciados no motor Unreal instalado, sem incluir os arquivos do motor. A referência de direção visual foi fornecida pelo usuário e permanece na instalação local.
 
 Praça Redonda e atlas. Geometria própria a partir da foto 07 fornecida como referência local, sem incorporar essa fotografia à malha. Traçado adaptado de © colaboradores do OpenStreetMap, sob ODbL 1.0, https://www.openstreetmap.org/copyright . Inclui os caminhos 407247759 e 916029274. Pintura do mapa e curvas ilustrativas geradas localmente.
+
+Etapa 5.1 • Interface. Ícones e marca da serra desenhados em código no Slate para o Calmon Royale, sem pacote externo. Referência de HUD fornecida pelo usuário para a comparação. Capturas obtidas no próprio jogo. A tipografia padrão é referenciada no motor instalado, sem redistribuir os arquivos do motor.

@@ -28,6 +28,8 @@ public:
 protected:
     virtual TSharedRef<SWidget> RebuildWidget() override;
 private:
+    TSharedPtr<struct FCRVisor51> Visor51;
+    TSharedPtr<class SBorder> CaixaLegada;
     TSharedPtr<class STextBlock> Contador;
     TSharedPtr<class STextBlock> Resultado;
 };

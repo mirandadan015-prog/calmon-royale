@@ -1,4 +1,5 @@
 #include "CRTrajes.h"
+#include "Rendering/DrawElements.h"
 #include "CRPontos.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -392,6 +393,29 @@ void UCRTrajes::Fechar()
     if(IsValid(Previa))Previa->Destroy();
     Camera=nullptr;Previa=nullptr;
 }
+// O painel mantém a navegação, a ordem e o foco dos controles do menu.
+class SCRPlacaRoupa : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SCRPlacaRoupa) {}
+        SLATE_DEFAULT_SLOT(FArguments,Content)
+    SLATE_END_ARGS()
+    void Construct(const FArguments& Args){ChildSlot.Padding(24)[Args._Content.Widget];}
+    virtual int32 OnPaint(const FPaintArgs& Args,const FGeometry& G,const FSlateRect& R,FSlateWindowElementList& O,int32 L,const FWidgetStyle& Style,bool Enabled)const override
+    {
+        const FVector2f D(G.GetLocalSize());
+        TArray<FSlateGradientStop> Cor;
+        Cor.Emplace(FVector2f(0,0),FLinearColor(.008f,.016f,.024f,.76f));
+        Cor.Emplace(FVector2f(0,D.Y*.46f),FLinearColor(.012f,.022f,.035f,.48f));
+        Cor.Emplace(FVector2f(0,D.Y),FLinearColor(.006f,.014f,.022f,.86f));
+        FSlateDrawElement::MakeGradient(O,L,G.ToPaintGeometry(),Cor,Orient_Vertical);
+        const FLinearColor Ouro=FLinearColor::FromSRGBColor(FColor(232,181,58));
+        FSlateDrawElement::MakeLines(O,L+1,G.ToPaintGeometry(),TArray<FVector2f>{{0,36},{16,1},{D.X-2,1}},ESlateDrawEffect::None,Ouro,true,1.6f);
+        FSlateDrawElement::MakeLines(O,L+1,G.ToPaintGeometry(),TArray<FVector2f>{{1,D.Y-1},{D.X-16,D.Y-1},{D.X,D.Y-36}},ESlateDrawEffect::None,Ouro,true,1.4f);
+        return SCompoundWidget::OnPaint(Args,G,R,O,L+2,Style,Enabled);
+    }
+};
+
 void UCRTrajes::Menu(int Modo)
 {
     auto* P=CastChecked<ACharacter>(GetOwner());
@@ -442,9 +466,9 @@ void UCRTrajes::Menu(int Modo)
     }
     TWeakObjectPtr<UCRTrajes> Seguro(this);
     auto Fonte=[](int T){return FCoreStyle::GetDefaultFontStyle("Bold",T);};
-    const FLinearColor Areia(.99f,.72f,.25f),Tinta(.011f,.028f,.043f,.97f);
+    const FLinearColor Areia=FLinearColor::FromSRGBColor(FColor(232,181,58)),Tinta(.011f,.022f,.035f,.71f);
     TSharedRef<SVerticalBox> Lista=SNew(SVerticalBox);
-    Lista->AddSlot().AutoHeight().Padding(0,0,0,5)[SNew(STextBlock).Text(FText::FromString(TEXT("CALMON  ROYALE"))).Font(Fonte(11)).ColorAndOpacity(Areia)];
+    Lista->AddSlot().AutoHeight().Padding(0,0,0,5)[SNew(STextBlock).Text(FText::FromString(TEXT("  /    C A L M O N    R O Y A L E"))).Font(Fonte(11)).ColorAndOpacity(Areia)];
     Lista->AddSlot().AutoHeight().Padding(0,0,0,13)[SNew(STextBlock).Text(FText::FromString(Modo==1?TEXT("Guarda-Roupa"):TEXT("Gestos"))).Font(Fonte(24)).ColorAndOpacity(FLinearColor::White)];
     TSharedRef<SVerticalBox> Opcoes=SNew(SVerticalBox);
     const float AlturaMenu=FMath::Clamp(GV->Viewport->GetSizeXY().Y*.59f,220.f,575.f);
@@ -461,7 +485,7 @@ void UCRTrajes::Menu(int Modo)
         Opcoes->AddSlot().AutoHeight().Padding(0,1)
         [
             SNew(SButton).IsFocusable(false).ContentPadding(FMargin(12,4))
-            .ButtonColorAndOpacity_Lambda([Seguro,I](){return Seguro.IsValid()&&Seguro->MenuAtual==1&&Seguro->Destaque==I?FLinearColor(.12f,.27f,.29f):FLinearColor(.028f,.058f,.08f);})
+            .ButtonColorAndOpacity_Lambda([Seguro,I](){return Seguro.IsValid()&&Seguro->MenuAtual==1&&Seguro->Destaque==I?FLinearColor(.34f,.226f,.046f,.77f):FLinearColor(.024f,.042f,.055f,.54f);})
             .OnClicked_Lambda([Seguro,I](){
                 if(auto* T=Seguro.Get())
                 {
@@ -491,8 +515,8 @@ void UCRTrajes::Menu(int Modo)
         .OnClicked_Lambda([Seguro](){if(auto* T=Seguro.Get())T->Fechar();return FReply::Handled();})
         [SNew(STextBlock).Text(FText::FromString(Modo==1?TEXT("Voltar   [G]"):TEXT("Voltar   [J]"))).ColorAndOpacity(FLinearColor::White).Font(Fonte(12))]];
     Janela=SNew(SOverlay)
-        +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(48,0)
-        [SNew(SBox).WidthOverride(355)[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Tinta).Padding(24)[Lista]]];
+        +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMath::Max(48.f,GV->Viewport->GetSizeXY().X*.032f),0)
+        [SNew(SBox).WidthOverride(355)[SNew(SCRPlacaRoupa)[Lista]]];
     GV->AddViewportWidgetContent(Janela.ToSharedRef(),100);
     FInputModeGameAndUI M;M.SetHideCursorDuringCapture(false);M.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
     PC->SetInputMode(M);PC->SetShowMouseCursor(true);

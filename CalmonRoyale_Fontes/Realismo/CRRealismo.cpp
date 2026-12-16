@@ -1,5 +1,7 @@
 #if WITH_EDITOR
 #include "CRFluxoPartidaComponent.h"
+#include "Equipment/LyraQuickBarComponent.h"
+namespace CRBolsa { ULyraQuickBarComponent* Barra(AActor*); }
 #include "CRVoo.h"
 #include "CRLoot.h"
 #include "CRZona.h"
@@ -95,6 +97,7 @@ void Texturas()
 struct FEnsaio
 {
     FString Parte,Rotulo;
+    int TesteKits=0;float TesteVida=0;
     double Trecho=0;
     uint64 Primeiro=0;
     FCRCirculo AntDe,AntPara;
@@ -317,7 +320,10 @@ struct FEnsaio
             if(C.WorldType==(Jogo?EWorldType::Game:EWorldType::PIE) && C.World() && C.World()->GetGameState()) W=C.World();
         if(!W || !W->GetGameViewport() || !W->GetGameViewport()->Viewport) return true;
         auto* View=W->GetGameViewport()->Viewport;
-        if(View->GetSizeXY().X>0 && View->GetSizeXY()!=FIntPoint(1920,1080))View->SetFixedViewportSize(1920,1080);
+        int32 AlturaHUD=1080;
+        FParse::Value(FCommandLine::Get(),TEXT("CRAlturaHUD="),AlturaHUD);
+        const FIntPoint Resolucao(AlturaHUD*16/9,AlturaHUD);
+        if(View->GetSizeXY().X>0 && View->GetSizeXY()!=Resolucao)View->SetFixedViewportSize(Resolucao.X,Resolucao.Y);
         auto* F=W->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
         auto* PC=W->GetFirstPlayerController();
         APawn* P=PC?PC->GetPawn():nullptr;
@@ -355,9 +361,14 @@ struct FEnsaio
             if(Passo==2 && F->Fase==ECRFase::Fim)
             {
                 UE_LOG(LogTemp,Display,TEXT("E4_TESTE natural fim t=%.2f vivos=%d lugar=%d disputas=%d"),W->GetTimeSeconds(),F->Vivos,F->Posicao(PC->PlayerState),F->AcertosBots);
+                if(Rotulo.StartsWith(TEXT("E51_"))){++Passo;Anterior=Agora;return true;}
                 Foto(TEXT("Resultado"));++Passo;
             }
-            if(Passo==3&&Agora-Anterior>1.2)return Fim(F->Vivos==1,TEXT("Rodada sem imunidade ou eliminacoes forcadas"));
+            if(Passo==3&&Rotulo.StartsWith(TEXT("E51_"))&&Agora-Anterior>.7)
+            {
+                Foto(TEXT("Resultado"));++Passo;
+            }
+            if((Passo==3||Passo==4)&&Agora-Anterior>1.2)return Fim(F->Vivos==1,TEXT("Rodada sem imunidade ou eliminacoes forcadas"));
             return true;
         }
         if(Jogo&&F&&F->Fase==ECRFase::Fim&&Passo<21)return Fim(false,TEXT("Fim fora da sequência de teste"));
@@ -603,6 +614,11 @@ struct FEnsaio
             }
             if(Pontos)Prova=0;
             Foto(TEXT("00_Saguao")); ++Passo;
+            if(Rotulo.StartsWith(TEXT("E51_"))&&AlturaHUD!=1080)
+            {
+                if(View->GetSizeXY()!=Resolucao)return Fim(false,TEXT("Dimensões incorretas"));
+                return Fim(true,TEXT("Escala do HUD"));
+            }
         }
         if(!V) return true;
         if(Passo==1 && V->Estado==ECRVoo::Bordo && V->Aviao && V->Aviao->Progresso()<.02)
@@ -769,6 +785,7 @@ struct FEnsaio
         else if(Passo==13 && Desde>1)
         {
             PC->ConsoleCommand(TEXT("stat RHI"));
+            if(Rotulo.StartsWith(TEXT("E51_Medir")))return Fim(true,TEXT("FPS do HUD"));
             if(Parte==TEXT("C") || Parte==TEXT("D"))
             {
                 if(F->Vivos!=30)return Fim(false,TEXT("Amostra sem 30 vivos"));
@@ -860,6 +877,19 @@ struct FEnsaio
         }
         else if(Passo==16 && Desde>2 && Z && F->Fase==ECRFase::Combate)
         {
+            if(Rotulo.StartsWith(TEXT("E51_")))
+            {
+                Foto(TEXT("Combate"));
+                for(auto Tipo:{ECRItem::Rifle,ECRItem::Pistola,ECRItem::Escopeta})
+                    if(B->Armas()<3)B->Guardar(FCRItem{Tipo});
+                if(!B->bColete)B->Guardar(FCRItem{ECRItem::Colete});
+                auto* Barra=CRBolsa::Barra(PC);
+                if(!Barra||B->Armas()<2||!B->bColete)return Fim(false,TEXT("Itens do HUD"));
+                int32 Escolha=Barra->GetActiveSlotIndex()==0?1:0;
+                Barra->ProcessEvent(Barra->FindFunctionChecked(TEXT("SetActiveSlotIndex")),&Escolha);
+                if(Barra->GetActiveSlotIndex()!=Escolha)return Fim(false,TEXT("Troca de slot"));
+                UE_LOG(LogTemp,Display,TEXT("E51 itens=%d ativo=%d colete=%d kits=%d"),B->Armas(),Escolha,B->bColete,B->Kits);
+            }
             Vida=H->GetHealth();
             Z->De=Z->Atual(); Z->Para.Centro=FVector2D(6000,0)+FVector2D(P->GetActorLocation());
             Z->Para.Raio=4700; Z->Inicio=Z->Agora(); Z->Fim=Z->Inicio+4;
@@ -872,6 +902,17 @@ struct FEnsaio
             Foto(TEXT("09_Zona"));
             Z->De.Centro=Z->Para.Centro=FVector2D(P->GetActorLocation());
             ++Passo;
+            if(Rotulo.StartsWith(TEXT("E51_")))
+            {
+                TesteKits=B->Kits;TesteVida=H->GetHealth();B->ServerInteragir(true);
+                Passo=61;Anterior=Agora;
+            }
+        }
+        else if(Passo==61&&Desde>1.5)
+        {
+            UE_LOG(LogTemp,Display,TEXT("E51 kit=%d para %d vida=%.1f para %.1f"),TesteKits,B->Kits,TesteVida,H->GetHealth());
+            if(B->Kits!=TesteKits-1||H->GetHealth()<=TesteVida)return Fim(false,TEXT("Kit"));
+            Foto(TEXT("Itens"));Passo=18;
         }
         else if(Passo==18 && Desde>1.6)
         {
@@ -887,7 +928,7 @@ struct FEnsaio
                 ++Passo;break;
             }
         }
-        else if(Passo==19 && Alvo.IsValid() && F->Posicao(Alvo.Get())>1)
+        else if(Passo==19 && Desde>2.32 && Alvo.IsValid() && F->Posicao(Alvo.Get())>1)
         {
             Foto(TEXT("10_Eliminacao"));++Passo;
         }
