@@ -425,7 +425,7 @@ void UCRTrajes::Menu(int Modo)
                 Suporte->SetRelativeRotation(FRotator(2,0,0));Suporte->RegisterComponent();
             }
         }
-        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(UCRPontos::Ativo(W)?39500.f:4200.f);
+        Luz->SetRelativeLocation(FVector(205,-58,110));Luz->SetIntensity(UCRPontos::Ativo(W)?18800.f:4200.f);
         Luz->SetAttenuationRadius(540);Luz->SetCastShadows(false);Luz->RegisterComponent();
         Ver(Escolha);
         PC->SetViewTarget(Camera);

@@ -1,6 +1,8 @@
 #include "Engine/World.h"
 #include "CRTrajes.h"
 #include "CRPontos.h"
+#include "CRFluxoPartidaComponent.h"
+#include "GameFramework/GameStateBase.h"
 #include "CRVoo.h"
 #include "CRLoot.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -44,21 +46,32 @@ struct FEstado
     int32 Ruas=0;
     int32 Passos=0;
     int32 Aberturas=0;
+    TWeakObjectPtr<UDirectionalLightComponent> Dia;
+    double Amanhecer=-1,ProxLuz=0;
+    int Preset=1;
 };
 static TMap<TWeakObjectPtr<UWorld>,FEstado> Mundos;
 void Iniciar(UWorld* W)
 {
     if(!W||W->GetNetMode()==NM_DedicatedServer)return;
-    Mundos.Add(W);
+    auto& Estado=Mundos.Add(W);
     bool Alto=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"));
     const bool Novo=UCRPontos::Ativo(W);
-    float Hora=Novo?14.0f:15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
+    Estado.Preset=Alto?2:1;
+    if(Novo)FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Estado.Preset);
+    Alto=Estado.Preset>=2;
+    float Hora=Novo?(Estado.Preset==0?13.5f:8.5f):15.5f;FParse::Value(FCommandLine::Get(),TEXT("CRHora="),Hora);Hora=FMath::Clamp(Hora,6.2f,17.8f);
     auto* Sol=Obter<UDirectionalLightComponent>(W);
     Sol->SetMobility(EComponentMobility::Movable);
     Sol->SetWorldRotation(FRotator(-70.*FMath::Cos((Hora-12.)*PI/12.),Novo?-55.:(15.5-Hora)*15.-14.,0));
     Sol->SetAtmosphereSunLight(true);Sol->SetIntensity(Novo?8.4f:9.8f);
     Sol->SetLightColor(FLinearColor(1,.91f,.78f));
     Sol->SetDynamicShadowDistanceMovableLight(Alto?18000:6300);Sol->SetDynamicShadowCascades(Alto?3:2);
+    if(Novo)
+    {
+        Sol->SetLightSourceAngle(Estado.Preset>0?1.32f:.53f);
+        if(Estado.Preset>0)Estado.Dia=Sol;
+    }
     Obter<USkyAtmosphereComponent>(W);
     auto* Nuvem=Obter<UVolumetricCloudComponent>(W);
     Nuvem->SetLayerBottomAltitude(1.7f);Nuvem->SetLayerHeight(3.8f);
@@ -80,7 +93,19 @@ void Iniciar(UWorld* W)
     PP.bOverride_ColorGain=true;PP.ColorGain=FVector4(1.03,1.,.967,1.);
     PP.bOverride_ColorSaturation=true;PP.ColorSaturation=Novo?FVector4(1.05,1.1,1.22,1.04):FVector4(1.,1.,1.,.97);
     PP.bOverride_DynamicGlobalIlluminationMethod=true;
-    PP.DynamicGlobalIlluminationMethod=Alto?EDynamicGlobalIlluminationMethod::Lumen:EDynamicGlobalIlluminationMethod::None;
+    if(Novo)
+    {
+        PP.bOverride_ReflectionMethod=true;
+        PP.ReflectionMethod=Estado.Preset>0?EReflectionMethod::Lumen:EReflectionMethod::None;
+        PP.bOverride_VignetteIntensity=true;PP.VignetteIntensity=.088f;
+        PP.bOverride_SceneFringeIntensity=true;PP.SceneFringeIntensity=0;
+        PP.bOverride_AmbientOcclusionIntensity=true;PP.AmbientOcclusionIntensity=.66f;
+        PP.bOverride_ColorContrast=true;PP.ColorContrast=FVector4(1.02,1.015,1.01,1.0);
+        PP.ColorGain=FVector4(1.06,1.018,.968,1.);
+        PP.AutoExposureBias=.075f;
+        PP.ColorSaturation=FVector4(1.02,1.06,1.08,1.);
+    }
+    PP.DynamicGlobalIlluminationMethod=(Novo?Estado.Preset>0:Alto)?EDynamicGlobalIlluminationMethod::Lumen:EDynamicGlobalIlluminationMethod::None;
     UE_LOG(LogTemp,Display,TEXT("CR_AMBIENTE hora=%.2f nuvem=%s sol=%s"),Hora,*Nuvem->GetName(),*Sol->GetName());
 }
 void Nivel(ULevel* L,UWorld* W)
@@ -142,6 +167,22 @@ void Atualizar(UWorld* W)
 {
     auto* E=Mundos.Find(W);if(!E)return;
     auto* PC=W->GetFirstPlayerController();APawn* P=PC?PC->GetPawn().Get():nullptr;if(!P)return;
+    if(auto* Sol=E->Dia.Get();Sol && W->GetGameState() && E->ProxLuz<W->GetTimeSeconds())
+    {
+        const double Agora=W->GetGameState()->GetServerWorldTimeSeconds();
+        const auto* F=W->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+        if(E->Amanhecer<0 || (F&&F->Fase==ECRFase::Saguao))E->Amanhecer=Agora;
+        double T=FMath::Clamp((Agora-E->Amanhecer)/510.,0.,1.);
+#if WITH_EDITOR
+        if(FParse::Param(FCommandLine::Get(),TEXT("E5Entardecer")))T=1;
+#endif
+        const double Baixo=FMath::Pow(FMath::Abs(2*T-1),2.);
+        const float Quente=float(Baixo*(.58+.42*T));
+        Sol->SetWorldRotation(FRotator(-70+49*Baixo,-152+139*T,0));
+        Sol->SetIntensity(9.6f-2.4f*Quente);
+        Sol->SetLightColor(FLinearColor(1,.96f-.32f*Quente,.884f-.49f*Quente));
+        E->ProxLuz=W->GetTimeSeconds()+.67;
+    }
     FVector Local=P->GetActorLocation();
     const bool Novo=UCRPontos::Ativo(W);
     if(++E->Passos%(Novo?3:8)==0)

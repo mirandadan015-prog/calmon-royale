@@ -37,9 +37,12 @@ namespace CRQualidade
 static void Aplicar(UWorld* Mundo)
 {
     if(!Mundo || Mundo->GetNetMode()==NM_DedicatedServer)return;
-    const bool Alto=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"));
+    int32 Preset=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"))?2:1;
+    if(UCRPontos::Ativo(Mundo))FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Preset);
+    Preset=FMath::Clamp(Preset,0,3);
+    const bool Alto=Preset>=2;
     auto Q=Scalability::GetQualityLevels();
-    Q.SetFromSingleQualityLevel(Alto?2:1);
+    Q.SetFromSingleQualityLevel(Preset);
     Q.ResolutionQuality=Alto?83.f:60.f;
     Scalability::SetQualityLevels(Q,true);
     auto Valor=[](const TCHAR* Chave,int32 Nivel)
@@ -89,6 +92,44 @@ static void Aplicar(UWorld* Mundo)
         Valor(TEXT("r.Shadow.MaxCSMResolution"),896);
         Valor(TEXT("r.VolumetricCloud.ViewRaySampleCountMax"),18);
         Valor(TEXT("r.TSR.ShadingRejection.Flickering"),0);
+    }
+    if(UCRPontos::Ativo(Mundo))
+    {
+        constexpr int Pool[]={260,365,480,620};
+        constexpr int Resol[]={52,60,72,83};
+        auto Real=[](const TCHAR* Nome,float V){if(auto* C=IConsoleManager::Get().FindConsoleVariable(Nome))C->Set(V,ECVF_SetByGameOverride);};
+        const bool GI=Preset>0;
+        Valor(TEXT("r.ScreenPercentage"),Resol[Preset]);
+        Valor(TEXT("r.Streaming.PoolSize"),Pool[Preset]);
+        Valor(TEXT("r.Streaming.MaxEffectiveScreenSize"),GI?1600:1024);
+        Valor(TEXT("r.Streaming.MipBias"),GI?0:1);
+        Valor(TEXT("r.ShadowQuality"),GI?Preset+2:2);
+        Valor(TEXT("r.Shadow.Virtual.Enable"),GI?1:0);
+        Valor(TEXT("r.Shadow.Virtual.MaxPhysicalPages"),Preset==3?1536:Preset==2?896:512);
+        Real(TEXT("r.Shadow.Virtual.ResolutionLodBiasDirectional"),Preset==3?-.25f:Preset==2?.5f:1.55f);
+        Valor(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"),Preset==3?6:Preset==2?4:2);
+        Valor(TEXT("r.Shadow.Virtual.SMRT.SamplesPerRayDirectional"),Preset==3?6:3);
+        Valor(TEXT("r.Lumen.DiffuseIndirect.Allow"),GI?1:0);
+        Valor(TEXT("r.Lumen.Reflections.Allow"),GI?1:0);
+        Valor(TEXT("r.Lumen.TraceMeshSDFs.Allow"),Alto?1:0);
+        Valor(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"),Preset==3?16:Preset==2?24:32);
+        Valor(TEXT("r.Lumen.ScreenProbeGather.TracingOctahedronResolution"),Preset==3?8:4);
+        Valor(TEXT("r.Lumen.Reflections.DownsampleFactor"),Preset==3?1:2);
+        Valor(TEXT("r.Lumen.Reflections.ScreenSpaceReconstruction.NumSamples"),Alto?5:3);
+        Valor(TEXT("r.LumenScene.Radiosity.ProbeSpacing"),Alto?6:12);
+        Real(TEXT("r.LumenScene.SurfaceCache.CardCaptureRefreshFraction"),.035f);
+        Valor(TEXT("r.VolumetricCloud"),GI?1:0);
+        Valor(TEXT("r.VolumetricCloud.ViewRaySampleCountMax"),Alto?40:12);
+        Valor(TEXT("r.AmbientOcclusionLevels"),Alto?2:1);
+        Valor(TEXT("r.AntiAliasingMethod"),GI?4:2);
+        Valor(TEXT("r.TSR.History.ScreenPercentage"),100);
+        Valor(TEXT("r.TSR.History.R11G11B10"),1);
+        Valor(TEXT("r.TSR.History.UpdateQuality"),Alto?2:1);
+        Valor(TEXT("r.TSR.RejectionAntiAliasingQuality"),Alto?2:1);
+        Real(TEXT("r.Tonemapper.Sharpen"),GI?.43f:.25f);
+        Real(TEXT("r.ViewDistanceScale"),Preset==0?.59f:Preset==1?.84f:Preset==2?1.f:1.18f);
+        auto Ler=[](const TCHAR* K){auto* C=IConsoleManager::Get().FindConsoleVariable(K);return C?C->GetInt():-1;};
+        UE_LOG(LogTemp,Display,TEXT("E5 preset=%d GI=%d ref=%d VSM=%d AA=%d tela=%d"),Preset,Ler(TEXT("r.Lumen.DiffuseIndirect.Allow")),Ler(TEXT("r.Lumen.Reflections.Allow")),Ler(TEXT("r.Shadow.Virtual.Enable")),Ler(TEXT("r.AntiAliasingMethod")),Ler(TEXT("r.ScreenPercentage")));
     }
     UE_LOG(LogTemp,Display,TEXT("CR_GRAFICOS nivel=%d pool=%d"),Scalability::GetQualityLevels().TextureQuality,IConsoleManager::Get().FindConsoleVariable(TEXT("r.Streaming.PoolSize"))->GetInt());
 }
