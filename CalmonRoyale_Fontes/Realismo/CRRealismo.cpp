@@ -211,6 +211,31 @@ struct FEnsaio
                 UE_LOG(LogTemp,Display,TEXT("CR_E4 ponto=%d nav=%d xy=%s"),I,P,*Nav.Location.ToCompactString());
             }
             UE_LOG(LogTemp,Display,TEXT("CR_E4 tiles=%d confirmados=%d"),R->GetNumActiveTiles(),Ok);
+            if(D->Destinos.Num())
+            {
+                int Passagens=0;
+                for(int I=0;I<D->Destinos.Num();++I)
+                {
+                    FNavLocation A1,A2;
+                    FVector X=D->Destinos[I]+FVector(0,0,105),Y=X+FVector(0,I==0?1300:600,0);
+                    bool Livre=N->ProjectPointToNavigation(X,A1,FVector(150,150,240),R)&&
+                               N->ProjectPointToNavigation(Y,A2,FVector(280,280,240),R);
+                    if(Livre)
+                    {
+                        FPathFindingQuery Busca(R,*R,A1.Location,A2.Location);
+                        Busca.SetAllowPartialPaths(false);
+                        Livre=N->TestPathSync(Busca);
+                    }
+                    if(I==0)
+                    {
+                        FHitResult Impacto;
+                        Livre=Livre&&!W->SweepSingleByObjectType(Impacto,X,Y,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeCapsule(37.f,84.f));
+                    }
+                    if(Livre)++Passagens;
+                    UE_LOG(LogTemp,Display,TEXT("E52 rota=%d livre=%d"),I,Livre);
+                }
+                if(Passagens!=5)return Fim(false,TEXT("Rotas extras ou porteira"));
+            }
             if(!R->GetNumActiveTiles())return Fim(false,TEXT("Sem navmesh"));
             for(TActorIterator<ACRBairro> I(W);I;++I)if(I->Indice==0)
             {

@@ -164,12 +164,13 @@ void UCRVooComponent::Descer(float Dt)
     }
     const bool bAberto=Estado==ECRVoo::Aberto;
 #if WITH_EDITOR
-    if(bAberto&&!bEnsaiado&&Indice>=1&&Indice<=7&&UCRPontos::Dados()&&Indice<=UCRPontos::Dados()->Lugares.Num()&&Cast<AAIController>(P->GetController())&&
+    if(bAberto&&!bEnsaiado&&Indice>=1&&UCRPontos::Dados()&&((Indice<=7&&Indice<=UCRPontos::Dados()->Lugares.Num())||UCRPontos::Dados()->Destinos.IsValidIndex(Indice-8))&&Cast<AAIController>(P->GetController())&&
         (FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_05"))||FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_Final"))||FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo=E4_Jogo"))))
     {
         const double Y[]={940,1480,539,830,450,736,700};
         bEnsaiado=true;Rumo=Olhar=-90;Avanco=Curva=0;
-        DestinoProva=UCRPontos::Dados()->Origem(Indice-1)+FVector(0,Y[Indice-1],100*UCRPontos::Dados()->Lugares[Indice-1].Altitude);
+        if(Indice>7)DestinoProva=UCRPontos::Dados()->Destinos[Indice-8];
+        else DestinoProva=UCRPontos::Dados()->Origem(Indice-1)+FVector(0,Y[Indice-1],100*UCRPontos::Dados()->Lugares[Indice-1].Altitude);
         A=DestinoProva+FVector(0,11200,7000+Meio);
         P->SetActorLocation(A,false,nullptr,ETeleportType::TeleportPhysics);
         Posicao=A;

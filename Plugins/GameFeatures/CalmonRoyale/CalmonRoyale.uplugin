@@ -18,6 +18,7 @@
 	],
 	"Plugins": [
 		{ "Name": "IKRig", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true },
 		{ "Name": "PCG", "Enabled": true },
 		{ "Name": "Water", "Enabled": true },
 		{ "Name": "GameplayMessageRouter", "Enabled": true },

@@ -6,6 +6,10 @@
 #include "CRDanoVisual.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
+#include "Misc/PackageName.h"
+#if WITH_EDITOR
+#include "NiagaraSystem.h"
+#endif
 #include "CRVoo.h"
 #include "CRZona.h"
 #include "CRLoot.h"
@@ -95,7 +99,13 @@ static void Aplicar(UWorld* Mundo)
     }
     if(UCRPontos::Ativo(Mundo))
     {
-        constexpr int Pool[]={260,365,480,620};
+        constexpr int Pool[]={260,440,480,620};
+        if(Preset==1)
+        {
+            // Reserva de residência para as fachadas e envio de mipmaps em lotes pequenos.
+            Valor(TEXT("r.Streaming.AmortizeCPUToGPUCopy"),1);
+            Valor(TEXT("r.Streaming.MaxNumTexturesToStreamPerFrame"),4);
+        }
         constexpr int Resol[]={52,60,72,83};
         auto Real=[](const TCHAR* Nome,float V){if(auto* C=IConsoleManager::Get().FindConsoleVariable(Nome))C->Set(V,ECVF_SetByGameOverride);};
         const bool GI=Preset>0;
@@ -234,7 +244,48 @@ void UCRFluxoPartidaComponent::BeginPlay()
         return;
     }
     if (GetNetMode()!=NM_DedicatedServer) bAdaptador=UCRDanoVisual::Conectar();
-    PreCarga=UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio")),FStreamableDelegate());
+    TArray<FSoftObjectPath> PacotesCR;
+    PacotesCR.Emplace(TEXT("/CalmonRoyale/Experiences/DA_CRTerritorio.DA_CRTerritorio"));
+    // Evita compilar os efeitos visuais pela primeira vez durante a queda ou o combate.
+    if(UCRPontos::Ativo(GetWorld())&&GetNetMode()!=NM_DedicatedServer)
+    {
+        for(const TCHAR* Recurso:{
+            TEXT("/CalmonRoyale/Pontos/SM_H52_Bau"),
+            TEXT("/CalmonRoyale/Voo/SM_CR_Velame"),
+            TEXT("/Game/Effects/Particles/Weapons/NS_WeaponFire_MuzzleFlash_Rifle"),
+            TEXT("/Game/Effects/Particles/Weapons/NS_WeaponFire_Tracer_Shotgun"),
+            TEXT("/Game/Effects/Particles/Weapons/NS_WeaponFire_ShellEject"),
+            TEXT("/Game/Effects/Particles/Weapons/NS_WeaponFire_Tracer"),
+            TEXT("/Game/Effects/Particles/Weapons/NS_WeaponFire"),
+            TEXT("/Game/Effects/Particles/Impacts/NS_ImpactDecals"),
+            TEXT("/Game/Effects/Particles/Impacts/NS_DeathCubes"),
+            TEXT("/Game/Effects/Particles/Impacts/NS_DamageNumbers"),
+            TEXT("/Game/Effects/Camera/Damage/NS_Screen_DamageDirection")})
+        {
+            FString Caminho=Recurso;
+            PacotesCR.Emplace(Caminho+TEXT(".")+FPackageName::GetShortName(Caminho));
+        }
+        UE_LOG(LogTemp,Display,TEXT("E52 pre-carga visual: %d pacotes"),PacotesCR.Num()-1);
+    }
+    FStreamableDelegate AoCarregarCR;
+#if WITH_EDITOR
+    // No jogo pelo editor, o Niagara pode adiar a preparação mesmo com o pacote já na memória.
+    if(PacotesCR.Num()>1)AoCarregarCR=FStreamableDelegate::CreateWeakLambda(this,[PacotesCR]()
+    {
+        int32 IniciadosCR=0;
+        for(const auto& CaminhoCR:PacotesCR)
+        {
+            if(auto* SistemaCR=Cast<UNiagaraSystem>(CaminhoCR.ResolveObject()))
+            {
+                SistemaCR->EnsureFullyLoaded();
+                SistemaCR->PollForCompilationComplete(true);
+                ++IniciadosCR;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("E52 Niagara preparado no saguão: %d"),IniciadosCR);
+    });
+#endif
+    PreCarga=UAssetManager::GetStreamableManager().RequestAsyncLoad(PacotesCR,MoveTemp(AoCarregarCR));
     if(UCRPontos::Ativo(GetWorld()))
     {
         Config=DuplicateObject<UCRConfigPartida>(Config,this);
@@ -243,7 +294,8 @@ void UCRFluxoPartidaComponent::BeginPlay()
         Config->VelocidadeVertical=7.5f;Config->VelocidadeHorizontal=12;
         Config->TempoSaguao=17;Config->PontoSaguao=FVector(-25850,-23100,118);
         Config->RaioInicialMetros=1416;
-        Config->FasesZona={{82,66,785,2},{58,54,490,4},{45,49,276,6},{32,41,123,8},{20,29,47,11},{12,19,0,17}};
+        Config->LimiteLoot=950;
+        Config->FasesZona={{82,66,816,2},{58,54,512,4},{45,49,285,6},{32,41,123,8},{20,29,47,11},{12,19,0,17}};
         Config->BuscaMinima=14;Config->BuscaMaxima=38;Config->DistanciaBuscaMetros=184;
     }
     Capacidade=FMath::Clamp(GetWorld()->WorldType==EWorldType::PIE?Config->ParticipantesPIE:Config->Participantes,2,200);

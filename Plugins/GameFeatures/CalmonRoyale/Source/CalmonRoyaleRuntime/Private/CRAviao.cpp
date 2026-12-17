@@ -95,7 +95,18 @@ void ACRAviao::Rota(float Angulo,float Desvio,float Altura,FVector& A,FVector& B
 
 void ACRAviao::Iniciar(const UCRConfigPartida& Config)
 {
-    Rota(FMath::FRandRange(-180.f,180.f),FMath::FRandRange(-59000.f,59000.f),Config.AlturaAviao*100,Inicio,Fim);
+    const float Rumo=FMath::FRandRange(-180.f,180.f);
+    float Desvio=FMath::FRandRange(-59000.f,59000.f);
+    if(UCRPontos::Ativo(GetWorld()))
+    {
+        if(auto* D=UCRPontos::Dados();D&&D->Menores.Num()&&FMath::FRand()<.65f)
+        {
+            const FVector Pos=D->Menores[FMath::RandHelper(D->Menores.Num())].Origem();
+            const FVector Perp=FRotator(0,Rumo+90,0).Vector();
+            Desvio=FMath::Clamp(float(FVector::DotProduct(Pos,Perp)/1.04),-69800.f,69800.f);
+        }
+    }
+    Rota(Rumo,Desvio,Config.AlturaAviao*100,Inicio,Fim);
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("CRRotaTeste")))Rota(0,0,Config.AlturaAviao*100,Inicio,Fim);
 #endif

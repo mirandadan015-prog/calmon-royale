@@ -38,6 +38,8 @@ class CALMONROYALERUNTIME_API UCRPontos : public UDataAsset
 public:
     UPROPERTY(EditFixedSize,EditAnywhere,Category="Posicoes em metros",meta=(TitleProperty="Nome")) TArray<FCRLocal> Lugares;
     UPROPERTY() TArray<FCRDeposito> Itens;
+    UPROPERTY() TArray<FCRLocal> Menores;
+    UPROPERTY() TArray<FVector> Destinos;
     UPROPERTY() TObjectPtr<class UTexture2D> Carta;
     FVector Origem(int32 I)const{return Lugares.IsValidIndex(I)?Lugares[I].Origem():FVector::ZeroVector;}
     static UCRPontos* Dados();

@@ -154,6 +154,31 @@ void Nivel(ULevel* L,UWorld* W)
             for(auto* C:Folhas)
             {
                 FString Tipo=GetNameSafe(C->GetStaticMesh());
+                if(UCRPontos::Dados()&&UCRPontos::Dados()->Menores.Num())
+                {
+                    const int AlcanceCasa=Q==0?12200:Q==1?16300:Q==2?20900:25600;
+                    if(Tipo.Contains(TEXT("_Hlod")))
+                    {
+                        C->InstanceMinDrawDistance=AlcanceCasa-1600;
+                        C->SetCullDistances(109000,145000);C->SetCastShadow(false);
+                    }
+                    else if(Tipo.Contains(TEXT("_Casa"))&&!Tipo.EndsWith(TEXT("_Casarao")))
+                    {
+                        C->SetCullDistances(AlcanceCasa-2400,AlcanceCasa);
+                    }
+                    else if(Tipo.StartsWith(TEXT("SM_H521_"))||Tipo.StartsWith(TEXT("SM_H522_")))
+                    {
+                        const bool Plantacao=Tipo.EndsWith(TEXT("_Milho"))||Tipo.EndsWith(TEXT("_Mandioca"))||Tipo.EndsWith(TEXT("_Palmal"));
+                        if(Plantacao||Tipo.EndsWith(TEXT("_Macambira")))
+                        {
+                            C->SetCullDistances(5900+Q*2500,8100+Q*3100);C->SetCastShadow(false);
+                        }
+                        if(Tipo.EndsWith(TEXT("_Calcada"))||Tipo.EndsWith(TEXT("_Fios"))||Tipo.EndsWith(TEXT("_Poste")))
+                        {
+                            C->SetCullDistances(7300+Q*1800,9400+Q*2700);C->SetCastShadow(false);
+                        }
+                    }
+                }
                 if(Tipo.EndsWith(TEXT("_Capim")))
                 {
                     C->SetCastShadow(false);C->SetCullDistances(Alcance[Q]*3/4,Alcance[Q]);

@@ -1,0 +1,15 @@
+{
+  "vias OSM": 259,
+  "km OSM": 42.38,
+  "ramais": 61,
+  "casas": 3172,
+  "novas": 3034,
+  "lojas": 391,
+  "placas de rua": 78,
+  "sítios": 17,
+  "roças": 29,
+  "loot": 424,
+  "instâncias": 58054,
+  "pontos menores": 16,
+  "realocadas": 50
+}

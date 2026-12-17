@@ -14,6 +14,6 @@ public class CalmonRoyaleRuntime : ModuleRules
             "NetCore", "GameplayMessageRuntime", "GameFeatures", "CommonLoadingScreen", "DeveloperSettings"
         });
         if (Target.bBuildEditor)
-            PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "AssetRegistry", "Kismet", "RHI", "RenderCore", "MeshDescription", "StaticMeshDescription", "DataLayerEditor", "Water", "Landscape", "ImageCore", "PCG", "SkeletalMeshDescription", "AnimationCore", "AnimGraph", "AnimGraphRuntime", "BlueprintGraph", "IKRig", "IKRigDeveloper", "IKRigEditor", "AssetTools", "KismetCompiler", "SkeletalMeshEditor" });
+            PrivateDependencyModuleNames.AddRange(new[] { "UnrealEd", "Niagara", "AssetRegistry", "Kismet", "RHI", "RenderCore", "MeshDescription", "StaticMeshDescription", "DataLayerEditor", "Water", "Landscape", "ImageCore", "PCG", "SkeletalMeshDescription", "AnimationCore", "AnimGraph", "AnimGraphRuntime", "BlueprintGraph", "IKRig", "IKRigDeveloper", "IKRigEditor", "AssetTools", "KismetCompiler", "SkeletalMeshEditor" });
     }
 }

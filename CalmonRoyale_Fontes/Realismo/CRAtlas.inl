@@ -257,6 +257,25 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         Txt(Nome,T,M?14:9,Branco,true);
         if(M&&I==6)Txt(TEXT("Praça Genésio César"),T+D(0,20),10,Amarelo,true);
     }
+    if(M)for(const auto& PontoMenor:Carta->Menores)
+    {
+        const auto A=Projetar(D(PontoMenor.Origem()));
+        if(!Dentro(A))continue;
+        Circ(A,3.6,Amarelo,2);
+        bool Pronto=false;
+        for(double Dy:{-14.,15.,-31.,32.,48.,-48.,67.,-67.,85.,-85.})
+        {
+            for(double Dx:{0.,42.,-42.,72.,-72.})
+            {
+                D Q(FMath::Clamp(A.X+Dx,Centro.X-R+49.,Centro.X+R-49.),A.Y+Dy);
+                if(FMath::Abs(Q.Y-Centro.Y)>R-13.)continue;
+                if(Rotulos.ContainsByPredicate([&](D L){return FMath::Abs(L.X-Q.X)<92.&&FMath::Abs(L.Y-Q.Y)<19.;}))continue;
+                if((A-Q).Size()>23.)Linha(A,Q,Amarelo,1.f);
+                Txt(PontoMenor.Nome,Q,10,Branco,true);Rotulos.Add(Q);Pronto=true;break;
+            }
+            if(Pronto)break;
+        }
+    }
     auto Pino=[&](D Mundo,Cor C,const TCHAR* Nome)
     {
         D A=Projetar(Mundo);

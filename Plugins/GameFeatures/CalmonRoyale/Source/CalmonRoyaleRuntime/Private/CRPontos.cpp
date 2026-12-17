@@ -286,6 +286,20 @@ static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& No
         auto& A=Valor->AsArray();auto& B=D->Itens.AddDefaulted_GetRef();
         B.Bairro=int(N(A,0));B.Local=V(A,1)*100;B.Nivel=int(N(A,4));
     }
+    if(Fase>=520)
+    {
+        D->Menores.Reset();D->Destinos.Reset();
+        for(auto& Valor:J->GetArrayField(TEXT("extras")))
+        {
+            auto& A=Valor->AsArray();auto& B=D->Menores.AddDefaulted_GetRef();
+            B.Nome=S(A,0);B.Leste=N(A,1);B.Norte=-N(A,2);B.Referencia=FVector2D::ZeroVector;
+        }
+        for(auto& Valor:J->GetArrayField(TEXT("ensaios")))
+        {
+            auto& A=Valor->AsArray();D->Destinos.Emplace(N(A,0)*100,N(A,1)*100,0);
+        }
+        if(D->Destinos.Num()!=5||D->Menores.Num()<12)return false;
+    }
     if(!Bairros.Contains(6))Bairros.Add(6,W->SpawnActor<ACRBairro>());
     auto& Delta=J->GetArrayField(TEXT("delta"));
     FVector Global=V(Delta,0)*100.;
@@ -314,8 +328,31 @@ static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& No
             C->SetCollisionProfileName(Solido?TEXT("BlockAll"):TEXT("NoCollision"));C->SetCanEverAffectNavigation(Solido);
             C->SetGenerateOverlapEvents(false);C->SetCastShadow(L.Nome!=TEXT("Piso")&&L.Nome!=TEXT("Vias"));
         }
-        if(!Existentes.Contains(Par.Key))C->SetCullDistances(L.Dist*85,L.Dist*100);
+        if(!Existentes.Contains(Par.Key)||Fase>=520)C->SetCullDistances(L.Dist*85,L.Dist*100);
         C->AddInstances(L.Itens,false,false,false);
+    }
+    if(Fase>=520)
+    {
+        auto* B=Bairros.FindRef(-1);if(!B)return false;
+        TInlineComponentArray<UTextRenderComponent*> Antigas(B);
+        int Cont=0;
+        for(auto& Valor:J->GetArrayField(TEXT("signs")))
+        {
+            auto& A=Valor->AsArray();FName Id(*FString::Printf(TEXT("Placa52_%d"),Cont++));
+            UTextRenderComponent* T=nullptr;
+            for(auto* Letra:Antigas)if(Letra->GetFName()==Id)T=Letra;
+            if(!T)
+            {
+                T=NewObject<UTextRenderComponent>(B,Id,RF_Transactional);B->AddInstanceComponent(T);
+                T->SetMobility(EComponentMobility::Static);T->SetupAttachment(B->GetRootComponent());
+            }
+            T->SetHorizontalAlignment(EHTA_Center);T->SetVerticalAlignment(EVRTA_TextCenter);
+            T->SetText(FText::FromString(S(A,1)));T->SetWorldSize(N(A,5)*100);
+            T->SetTextRenderColor(FColor::White);
+            T->SetRelativeLocationAndRotation(V(A,2)*100,FRotator(0,90+N(A,7),0));
+            T->SetCullDistance(N(A,5)>.4?9400:3800);
+        }
+        UE_LOG(LogTemp,Display,TEXT("E52 placas=%d pontos menores=%d"),Cont,D->Menores.Num());
     }
     for(auto& Par:Bairros)
     {
