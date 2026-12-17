@@ -64,6 +64,7 @@ struct FEstado
     TWeakObjectPtr<UDirectionalLightComponent> Dia;
     double Amanhecer=-1,ProxLuz=0;
     int Preset=1;
+    FDelegateHandle Cura;
     bool LimiteLido=false;
 };
 static TMap<TWeakObjectPtr<UWorld>,FEstado> Mundos;
@@ -73,6 +74,18 @@ void Iniciar(UWorld* W)
     auto& Estado=Mundos.Add(W);
     bool Alto=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"));
     const bool Novo=UCRPontos::Ativo(W);
+    // A notificação latente usa um ator reciclável. Só a instância deste mundo perde a chuva verde.
+    if(Novo)Estado.Cura=W->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([](AActor* Ator){
+        auto* Classe=Ator->GetClass();
+        static const FName Nome(TEXT("GCN_Character_Heal_C"));
+        if(Classe->GetFName()!=Nome)return;
+        auto* Burst=FindFProperty<FStructProperty>(Classe,TEXT("BurstEffects"));
+        auto* Lista=Burst?FindFProperty<FArrayProperty>(Burst->Struct,TEXT("BurstParticles")):nullptr;
+        if(!Lista)return;
+        FScriptArrayHelper Particulas(Lista,Lista->ContainerPtrToValuePtr<void>(Burst->ContainerPtrToValuePtr<void>(Ator)));
+        UE_LOG(LogTemp,Display,TEXT("E52 cura: %d emissores locais desativados"),Particulas.Num());
+        Particulas.EmptyValues();
+    }));
     Estado.Preset=Alto?2:1;
     if(Novo)FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Estado.Preset);
     Alto=Estado.Preset>=2;
@@ -332,6 +345,7 @@ bool ConferirPorta(UWorld* W,APawn* P,bool bMover)
 void Fim(UWorld* W)
 {
     if(auto* E=Mundos.Find(W))UE_LOG(LogTemp,Display,TEXT("CR_AMBIENTE superficies=%d portas=%d abertas=%d"),E->Ruas,E->Portas.Num(),E->Aberturas);
+    if(auto* E=Mundos.Find(W);E&&E->Cura.IsValid())W->RemoveOnActorSpawnedHandler(E->Cura);
     Mundos.Remove(W);
 }
 }

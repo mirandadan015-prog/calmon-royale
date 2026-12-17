@@ -228,7 +228,7 @@ bool Acabamento(UWorld* W)
 static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& Novas)
 {
     FString Txt;TSharedPtr<FJsonObject> J;
-    if(!FFileHelper::LoadFileToString(Txt,*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/FString::Printf(TEXT("Layout%d.json"),Fase)))||
+    if(!FFileHelper::LoadFileToString(Txt,*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("Layout%d.json"),Fase)))||
         !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Txt),J))return false;
     auto* D=UCRPontos::Dados();
     FString NomeCarta=FString::Printf(TEXT("T_Carta%d"),Fase);
@@ -238,7 +238,7 @@ static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& No
     else
     {
         FImage Img;
-        if(!FImageUtils::LoadImage(*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/(NomeCarta+TEXT(".png"))),Img))return false;
+        if(!FImageUtils::LoadImage(*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/(NomeCarta+TEXT(".png"))),Img))return false;
         auto* Pkg=CreatePackage(*Pacote);Pkg->FullyLoad();
         Carta=Cast<UTexture2D>(FImageUtils::CreateTexture(ETextureClass::TwoD,Img,Pkg,NomeCarta,RF_Standalone|RF_Public|RF_Transactional,false));
         if(!Carta)return false;
@@ -346,7 +346,7 @@ bool AtualizarVisual(UWorld* W,int32 Fase)
 {
     if(!UCRPontos::Ativo(W))return false;
     FString Texto;TSharedPtr<FJsonObject> J;
-    if(!FFileHelper::LoadFileToString(Texto,*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa5")/FString::Printf(TEXT("F%d.json"),Fase)))||
+    if(!FFileHelper::LoadFileToString(Texto,*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("F%d.json"),Fase)))||
        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Texto),J))return false;
     TMap<FString,UStaticMesh*> Novas;
     for(auto& Par:J->Values)
@@ -365,6 +365,19 @@ bool AtualizarVisual(UWorld* W,int32 Fase)
         {
             FString Nome=GetNameSafe(C->GetStaticMesh());FString K;
             if(!Nome.Split(TEXT("_"),nullptr,&K,ESearchCase::CaseSensitive,ESearchDir::FromEnd))continue;
+            if(Fase==53&&K==TEXT("Capim")&&I->Indice==-1&&C->GetInstanceCount()<10000)
+            {
+                I->Modify();C->Modify();
+                FRandomStream G(520344);TArray<FTransform> Novos;
+                for(int Haste=0;Haste<17024;++Haste)
+                {
+                    const double X=Haste<24?G.FRandRange(490,501):G.FRandRange(238,995);
+                    const double Y=Haste<24?G.FRandRange(368,379):G.FRandRange(-995,995);
+                    if(FMath::Abs(X-645)<51&&FMath::Abs(Y-761)<49)continue;
+                    Novos.Emplace(FRotator(0,G.FRandRange(-180,180),0),FVector(X+440,Y+350,.008)*100,FVector(G.FRandRange(.71,1.33)));
+                }
+                C->AddInstances(Novos,false,false,false);C->BuildTreeIfOutdated(false,true);
+            }
             auto** Novo=Novas.Find(K);if(!Novo)continue;
             I->Modify();C->Modify();
             C->EmptyOverrideMaterials();C->SetStaticMesh(*Novo);

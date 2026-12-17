@@ -114,6 +114,17 @@ ACRCaixa::ACRCaixa()
     Corpo->SetCanEverAffectNavigation(false);
     Corpo->SetCastShadow(false);
 }
+void ACRCaixa::BeginPlay()
+{
+    Super::BeginPlay();
+    if(!UCRPontos::Ativo(GetWorld()))return;
+    if(auto* Bau=LoadObject<UStaticMesh>(nullptr,TEXT("/CalmonRoyale/Pontos/SM_H52_Bau.SM_H52_Bau")))
+    {
+        auto* C=CastChecked<UStaticMeshComponent>(GetRootComponent());
+        C->SetStaticMesh(Bau);C->SetWorldScale3D(FVector::OneVector);
+        C->SetCastShadow(true);
+    }
+}
 UCRBolsaComponent::UCRBolsaComponent()
 {
     SetIsReplicatedByDefault(true);

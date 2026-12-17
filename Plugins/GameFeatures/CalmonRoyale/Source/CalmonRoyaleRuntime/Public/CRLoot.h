@@ -62,6 +62,7 @@ class ACRCaixa : public AActor
     GENERATED_BODY()
 public:
     ACRCaixa();
+    virtual void BeginPlay() override;
     TArray<FCRItem> Itens;
     UPROPERTY() TArray<TObjectPtr<UClass>> Classes;
 };

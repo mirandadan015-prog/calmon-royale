@@ -361,10 +361,10 @@ struct FEnsaio
             if(Passo==2 && F->Fase==ECRFase::Fim)
             {
                 UE_LOG(LogTemp,Display,TEXT("E4_TESTE natural fim t=%.2f vivos=%d lugar=%d disputas=%d"),W->GetTimeSeconds(),F->Vivos,F->Posicao(PC->PlayerState),F->AcertosBots);
-                if(Rotulo.StartsWith(TEXT("E51_"))){++Passo;Anterior=Agora;return true;}
+                if((Rotulo.StartsWith(TEXT("E51_"))||Rotulo.StartsWith(TEXT("E52_")))){++Passo;Anterior=Agora;return true;}
                 Foto(TEXT("Resultado"));++Passo;
             }
-            if(Passo==3&&Rotulo.StartsWith(TEXT("E51_"))&&Agora-Anterior>.7)
+            if(Passo==3&&(Rotulo.StartsWith(TEXT("E51_"))||Rotulo.StartsWith(TEXT("E52_")))&&Agora-Anterior>.7)
             {
                 Foto(TEXT("Resultado"));++Passo;
             }
@@ -423,6 +423,32 @@ struct FEnsaio
             }
             if(!Olho.IsValid())return Fim(false,TEXT("Camera"));
             if(PC->GetViewTarget()!=Olho.Get())PC->SetViewTarget(Olho.Get());
+            if(Rotulo.StartsWith(TEXT("E52_")))
+            {
+                TArray<FString> Linhas,Col;
+                if(!FFileHelper::LoadFileToStringArray(Linhas,*(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Etapa52/Vistas.txt"))))return Fim(false,TEXT("Vistas.txt"));
+                int32 Id=Passo/2;
+                if(!Linhas.IsValidIndex(Id))return Desde>1.2?Fim(Id>0,TEXT("Vistas E52")):true;
+                Linhas[Id].ParseIntoArrayWS(Col);
+                if(Col.Num()!=8)return Fim(false,TEXT("Coordenadas de camera"));
+                if(Passo%2==0)
+                {
+                    auto Num=[&](int J){return FCString::Atod(*Col[J]);};
+                    FVector A(Num(1),Num(2),Num(3)),AlvoFoto(Num(4),Num(5),Num(6));
+                    if(Col[0]==TEXT("Caixa"))W->SpawnActor<ACRCaixa>(AlvoFoto*100,FRotator::ZeroRotator);
+                    Olho->SetActorLocationAndRotation(A*100,(AlvoFoto-A).Rotation());
+                    Olho->GetCameraComponent()->SetFieldOfView(Num(7));
+                    P->SetActorLocation(FVector(AlvoFoto.X,AlvoFoto.Y,-99)*100,false,nullptr,ETeleportType::TeleportPhysics);
+                    ++Passo;Anterior=Agora;
+                }
+                else if(Desde>(Id?3.3:7.))
+                {
+                    FString Dest=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Rotulo+TEXT("_")+Col[0]+TEXT(".png")));
+                    FScreenshotRequest::RequestScreenshot(Dest,false,false,false,FIntRect(),true);
+                    UE_LOG(LogTemp,Display,TEXT("E52 vista %s"),*Col[0]);++Passo;Anterior=Agora;
+                }
+                return true;
+            }
             static const FVector De[]={{-5.5,27,2.15},{-13,23,2.06},{-1,36,5.61},{25.5,13.7,2.04},{-6,364,41},{1,35,76},{0,150,130},{-6,22,2.1},{9,15,3.2},{-10,35,6.12},{0,25,3},{8.6,50,52},{7.6,14,2.2},{-3,23,3.5},{0,27,3.21}};
             static const FVector Para[]={{0,0,4.63},{-7,-1,7.24},{0,0,4.57},{1,-4,2.6},{0,-30,11},{0,0,0},{0,-63,16},{0,0,4.8},{0,-2,2.8},{-9,0,6.8},{0,0,4.8},{8.6,-7,0},{8.6,-7,2.35},{-4,0,7.4},{0,0,4.55}};
             static const float FOV[]={52,81,61,82,42,57,70,75,92,61,73,64,77,72,78};
@@ -614,7 +640,7 @@ struct FEnsaio
             }
             if(Pontos)Prova=0;
             Foto(TEXT("00_Saguao")); ++Passo;
-            if(Rotulo.StartsWith(TEXT("E51_"))&&AlturaHUD!=1080)
+            if((Rotulo.StartsWith(TEXT("E51_"))||Rotulo.StartsWith(TEXT("E52_")))&&AlturaHUD!=1080)
             {
                 if(View->GetSizeXY()!=Resolucao)return Fim(false,TEXT("Dimensões incorretas"));
                 return Fim(true,TEXT("Escala do HUD"));
@@ -785,7 +811,7 @@ struct FEnsaio
         else if(Passo==13 && Desde>1)
         {
             PC->ConsoleCommand(TEXT("stat RHI"));
-            if(Rotulo.StartsWith(TEXT("E51_Medir")))return Fim(true,TEXT("FPS do HUD"));
+            if(Rotulo.StartsWith(TEXT("E51_Medir"))||Rotulo.StartsWith(TEXT("E52_Medir")))return Fim(true,TEXT("FPS do HUD"));
             if(Parte==TEXT("C") || Parte==TEXT("D"))
             {
                 if(F->Vivos!=30)return Fim(false,TEXT("Amostra sem 30 vivos"));
@@ -877,7 +903,7 @@ struct FEnsaio
         }
         else if(Passo==16 && Desde>2 && Z && F->Fase==ECRFase::Combate)
         {
-            if(Rotulo.StartsWith(TEXT("E51_")))
+            if((Rotulo.StartsWith(TEXT("E51_"))||Rotulo.StartsWith(TEXT("E52_"))))
             {
                 Foto(TEXT("Combate"));
                 for(auto Tipo:{ECRItem::Rifle,ECRItem::Pistola,ECRItem::Escopeta})
@@ -902,7 +928,7 @@ struct FEnsaio
             Foto(TEXT("09_Zona"));
             Z->De.Centro=Z->Para.Centro=FVector2D(P->GetActorLocation());
             ++Passo;
-            if(Rotulo.StartsWith(TEXT("E51_")))
+            if((Rotulo.StartsWith(TEXT("E51_"))||Rotulo.StartsWith(TEXT("E52_"))))
             {
                 TesteKits=B->Kits;TesteVida=H->GetHealth();B->ServerInteragir(true);
                 Passo=61;Anterior=Agora;
