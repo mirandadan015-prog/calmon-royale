@@ -379,8 +379,8 @@ bool UCRFluxoPartidaComponent::Inscrever(AController* Controle)
     if(UCRPontos::Ativo(GetWorld()) && Ator->GetCharacterMovement())
     {
         auto* Mov=Ator->GetCharacterMovement();
-        Mov->MaxWalkSpeed=756;Mov->MaxWalkSpeedCrouched=356;Mov->JumpZVelocity=388;
-        Mov->MaxAcceleration=3980;Mov->BrakingDecelerationWalking=3870;Mov->GroundFriction=9;
+        Mov->MaxWalkSpeed=Ator->IsPlayerControlled()?534:756;Mov->MaxWalkSpeedCrouched=310;Mov->JumpZVelocity=388;
+        Mov->MaxAcceleration=2900;Mov->BrakingDecelerationWalking=2460;Mov->GroundFriction=6;Mov->GetNavAgentPropertiesRef().bCanCrouch=true;
     }
     Ator->SetActorEnableCollision(false);
     Ator->SetActorLocation(Destino,false,nullptr,ETeleportType::TeleportPhysics);

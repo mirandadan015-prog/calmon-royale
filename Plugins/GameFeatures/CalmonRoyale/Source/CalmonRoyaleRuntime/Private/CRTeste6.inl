@@ -1,0 +1,65 @@
+if(Rotulo==TEXT("E6_F1"))
+{
+    auto* Hero=Cast<ACharacter>(P);auto* Traje=P->FindComponentByClass<UCRTrajes>();
+    if(!Hero||!Traje||!Traje->Modelo||F->Lista.Num()!=30||!F->Limite)return true;
+    if(!Passo)
+    {
+        if(Traje->Novos<6)return Fim(false,TEXT("Seis corpos"));
+        F->Limite+=220;
+        P->SetActorEnableCollision(true);
+        P->SetActorLocation(FVector(49500,38100,125),false,nullptr,ETeleportType::TeleportPhysics);
+        Hero->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+        PC->SetControlRotation(FRotator(0,0,0));
+        Olho=W->SpawnActor<ACameraActor>();Olho->GetCameraComponent()->SetFieldOfView(58);Olho->GetCameraComponent()->bConstrainAspectRatio=false;
+        PC->SetViewTarget(Olho.Get());Traje->Selecionar(0);P->CustomTimeDilation=.55f;
+        Anterior=Agora;++Passo;return true;
+    }
+    auto* Modelo6=Traje->Modelo.Get();
+    int Caso=(Passo-1)/2;
+    if(Caso>=48)return Fim(true,TEXT("6 personagens x 4 angulos e locomocao"));
+    double Az=Caso<24?90*(Caso%4)+20:(Caso==28||Caso==29?123:55);
+    FVector Foco=P->GetActorLocation()+FVector(0,0,Caso==25?20:3);
+    FVector Cam=Foco+FRotator(7,Az,0).Vector()*(Caso>=28?293:383);
+    Olho->SetActorLocationAndRotation(Cam,(Foco-Cam).Rotation());PC->SetViewTarget(Olho.Get());
+    if(Passo%2)
+    {
+        if(Caso<24)Traje->Selecionar(Caso/4);
+        if(Caso==24){Traje->Selecionar(0);P->CustomTimeDilation=.72f;}
+        if(Caso==25)Hero->Crouch();
+        if(Caso==26)Hero->UnCrouch();
+        if(Caso==27){Hero->UnCrouch();Hero->Jump();Hero->LaunchCharacter(FVector(0,0,404),true,true);}
+        if(Caso>=30)
+        {
+            Traje->Selecionar((Caso-30)/3);
+            if(Caso==30&&!B->Guardar(FCRItem{ECRItem::Escopeta}))return Fim(false,TEXT("Escopeta"));
+            int32 Slot6=(Caso-30)%3;auto* Quick6=CRBolsa::Barra(PC);
+            Quick6->ProcessEvent(Quick6->FindFunctionChecked(TEXT("SetActiveSlotIndex")),&Slot6);
+        }
+        if(Caso==28||Caso==29)
+        {
+            Hero->StopJumping();
+            if(!F->Loot){F->Loot=W->SpawnActor<ACRGeradorLoot>();F->Loot->Inicializar(F->Config);}
+            if(!B->Guardar(FCRItem{Caso==28?ECRItem::Pistola:ECRItem::Rifle}))return Fim(false,TEXT("Equipar"));
+            auto* Barra6=CRBolsa::Barra(PC);int32 S6=Caso-28;Barra6->ProcessEvent(Barra6->FindFunctionChecked(TEXT("SetActiveSlotIndex")),&S6);
+        }
+        ++Passo;Anterior=Agora;return true;
+    }
+    if(Caso==26)
+    {
+        auto* Locomocao=Hero->GetCharacterMovement();
+        Locomocao->SetMovementMode(MOVE_Walking);Locomocao->SetComponentTickEnabled(true);
+        Locomocao->RequestDirectMove(FVector(498,0,0),true);
+        P->AddMovementInput(FVector::ForwardVector,1,true);
+        if(Desde<.38)Locomocao->Velocity=FVector(494,0,0);
+        if(Desde>.38&&P->GetActorLocation().X>49580&&P->GetVelocity().Size2D()>120){}else if(Desde<1.1)return true;
+    }
+    if(Desde<(Caso<24?.55:Caso==27?.44:Caso==26?.38:Caso>=30?2.66:2.35))return true;
+    if(!Modelo6->Ativo6||!Modelo6->Pose->IsVisible())return Fim(false,TEXT("Camada de movimento"));
+    FVector Mao6=Modelo6->Pose->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation();
+    FVector Cab6=Modelo6->Pose->GetSocketTransform(TEXT("head"),RTS_Component).GetLocation();
+    UE_LOG(LogTemp,Display,TEXT("E6 estado=%d roupa=%d cabeca=%.1f mao=%s agachado=%d velocidade=%.1f ar=%d arma=%d"),Caso,Traje->Escolha,Cab6.Z,*Mao6.ToCompactString(),Hero->bIsCrouched,P->GetVelocity().Size(),Hero->GetCharacterMovement()->IsFalling(),Modelo6->Arma6);
+    if(Mao6.ContainsNaN()||Cab6.Z<48||Cab6.Z>235||(Caso==25&&!Hero->bIsCrouched)||(Caso==26&&P->GetVelocity().Size2D()<60)||(Caso==27&&!Hero->GetCharacterMovement()->IsFalling())||(Caso>=28&&!Modelo6->Arma6))return Fim(false,TEXT("Postura"));
+    static const TCHAR* N6[]={TEXT("Parado"),TEXT("Agachado"),TEXT("Correndo"),TEXT("Pulo"),TEXT("Mira_Pistola"),TEXT("Mira_Fuzil")};
+    if(Caso>=30)Foto(*FString::Printf(TEXT("Mao%d_Arma%d"),(Caso-30)/3,(Caso-30)%3));else Foto(Caso<24?*FString::Printf(TEXT("Corpo%d_Lado%d"),Caso/4,Caso%4):N6[Caso-24]);
+    ++Passo;return true;
+}

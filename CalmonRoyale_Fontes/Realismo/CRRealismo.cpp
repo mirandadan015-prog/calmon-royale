@@ -4,6 +4,7 @@
 namespace CRBolsa { ULyraQuickBarComponent* Barra(AActor*); }
 #include "CRVoo.h"
 #include "CRLoot.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "CRZona.h"
 #include "CRPainel.h"
 #include "CRPontos.h"
@@ -410,6 +411,7 @@ struct FEnsaio
             return true;
         }
         const double Desde=Agora-Anterior;
+        #include "CRTeste6.inl"
         const bool Pontos=Parte==TEXT("E4_05")||Parte==TEXT("E4_Final")||Jogo;
         if(Parte==TEXT("E4_Gestos"))
         {

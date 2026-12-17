@@ -61,6 +61,10 @@ public:
     void Gesto(int Id);
     void Encerrar();
     virtual void Tick(float Dt) override;
+    void Mover(float Dt);
+    bool Ativo6=false,NoAr=false;
+    int Arma6=0;
+    float Pes6[2]={},Mira6=0,Rec6=0,Troca6=0,Passada=0,UltimoYaw=0,Velocidade=0,Inclina=0,Deita6=0,Baixo6=0,Salto6=0,Pouso6=0;
     int Acao=0;
     float Tempo=0;
 };
@@ -91,6 +95,9 @@ public:
     void Ver(int Id);
     bool Equipar();
     void Instalar();
+    UPROPERTY(Replicated) bool Deitado=false;
+    UFUNCTION(Server,Reliable) void Postura(bool Baixa,bool Deitar,bool Sprint);
+    bool Correndo6=false;
     int Novos=0;
     int MenuAtual=0;
     int Destaque=0;

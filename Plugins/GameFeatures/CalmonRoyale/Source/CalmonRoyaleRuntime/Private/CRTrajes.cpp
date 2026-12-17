@@ -67,6 +67,7 @@ static FString Raro(int N)
     return T[FMath::Clamp(N,0,4)];
 }
 }
+#include "CRMovimento6.inl"
 ACRModelo::ACRModelo()
 {
     PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.bStartWithTickEnabled=false;
@@ -88,6 +89,13 @@ void ACRModelo::Vestir(UCRSkinDefinition* S,USkeletalMeshComponent* Base)
     if(!S||(!S->CorpoInteiro&&(!S->Corpo||!S->Conjunto)))return;
     if(Ativo==S&&Guia==Base)return;
     Encerrar();
+    Ativo6=false;Pose->SetVisibility(false);Corpo->SetVisibility(true);
+    if(Base&&Cast<ACharacter>(Base->GetOwner()))
+    {
+        PrimaryActorTick.TickGroup=TG_PostPhysics;
+        AddTickPrerequisiteComponent(Base);Pose->AddTickPrerequisiteActor(this);
+        SetActorTickEnabled(true);
+    }
     Corpo->SetLeaderPoseComponent(nullptr,true);Roupa->SetLeaderPoseComponent(nullptr,true);
     Corpo->SetAnimInstanceClass(nullptr);Corpo->EmptyOverrideMaterials();Pose->EmptyOverrideMaterials();
     if(S->CorpoInteiro)
@@ -135,7 +143,7 @@ void ACRModelo::Vestir(UCRSkinDefinition* S,USkeletalMeshComponent* Base)
 void ACRModelo::Encerrar()
 {
     if(!Acao)return;
-    Acao=0;SetActorTickEnabled(false);
+    Acao=0;Ativo6=false;SetActorTickEnabled(Guia&&Cast<ACharacter>(Guia->GetOwner()));
     Pose->SetVisibility(false);Pose->SetComponentTickEnabled(false);
     Corpo->SetVisibility(true);if(Ativo&&!Ativo->CorpoInteiro)Roupa->SetLeaderPoseComponent(Guia?Guia.Get():Corpo.Get(),true);
 }
@@ -150,7 +158,7 @@ void ACRModelo::Gesto(int Id)
 void ACRModelo::Tick(float Dt)
 {
     Super::Tick(Dt);
-    if(!Acao)return;
+    if(!Acao){Mover(Dt);return;}
     Tempo+=Dt;
     if(Tempo>3.2f || (Guia&&Guia->GetOwner()->GetVelocity().SizeSquared()>6400) || CRModa::Fase(GetWorld())==ECRFase::Aviao){Encerrar();return;}
     const float A=FMath::Sin(Tempo*7.854f),B=FMath::Cos(Tempo*7.854f);
@@ -190,7 +198,7 @@ UCRTrajes::UCRTrajes()
 void UCRTrajes::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(UCRTrajes,Escolha);
+    DOREPLIFETIME(UCRTrajes,Escolha);DOREPLIFETIME(UCRTrajes,Deitado);
 }
 void UCRTrajes::BeginPlay()
 {
@@ -296,6 +304,16 @@ void UCRTrajes::MostrarGesto_Implementation(uint8 Id)
 {
     if(IsValid(Modelo))Modelo->Gesto(Id);
 }
+void UCRTrajes::Postura_Implementation(bool Baixa,bool Deitar,bool Sprint)
+{
+    auto* P=Cast<ACharacter>(GetOwner());if(!P||!UCRPontos::Ativo(GetWorld()))return;
+    auto* V=P->FindComponentByClass<UCRVooComponent>();if(V&&V->Estado!=ECRVoo::Solo)return;
+    Deitado=Baixa&&Deitar;
+    auto* Mov=P->GetCharacterMovement();
+    Mov->MaxWalkSpeed=Sprint?756:534;Mov->MaxWalkSpeedCrouched=Deitado?120:310;
+    Mov->SetCrouchedHalfHeight(Deitado?FMath::Max(36.f,P->GetCapsuleComponent()->GetScaledCapsuleRadius()):FMath::Max(45.f,Agacha));
+    if(Baixa)P->Crouch();else P->UnCrouch();
+}
 void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFunction* Tick)
 {
     Super::TickComponent(Dt,Tipo,Tick);
@@ -340,6 +358,16 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
     if(PC->WasInputKeyJustPressed(EKeys::J)&&(F==ECRFase::Combate||F==ECRFase::Saguao))
     {
         if(MenuAtual==2)Fechar();else Menu(2);
+    }
+    if(!MenuAtual&&UCRPontos::Ativo(GetWorld()))
+    {
+        bool Ctrl=PC->WasInputKeyJustPressed(EKeys::LeftControl)||PC->WasInputKeyJustPressed(EKeys::C);
+        bool Z6=PC->WasInputKeyJustPressed(EKeys::Z),Rapido=PC->IsInputKeyDown(EKeys::LeftShift);
+        if(Ctrl||Z6||Rapido!=Correndo6)
+        {
+            Correndo6=Rapido;
+            Postura(Z6?!Deitado:Ctrl?!P->bIsCrouched:P->bIsCrouched,Z6?!Deitado:!Ctrl&&Deitado,Rapido);
+        }
     }
     if(!MenuAtual)return;
     if(PC->WasInputKeyJustPressed(EKeys::Escape)){Fechar();return;}

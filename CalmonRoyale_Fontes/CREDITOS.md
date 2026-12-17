@@ -58,3 +58,5 @@ Etapa 5.1 • Interface. Ícones e marca da serra desenhados em código no Slate
 Etapa 5.2 • Parte A. Baú, canteiros, copas, gramíneas e acabamento do terreno criados para o projeto em Python e no Unreal. Os mapas PBR são os mesmos da Etapa 5, com os créditos e licenças indicados acima. A notificação de cura é referenciada na instalação local do Lyra.
 
 Etapa 5.2 • Parte B. Ruas, nomes, áreas de água e posições de referência adaptados de © colaboradores do OpenStreetMap, https://www.openstreetmap.org/copyright . Dados sob ODbL 1.0, obtidos do arquivo local e de https://overpass-api.de/api/interpreter em 16/12/2026. O script de consulta e a lista dos identificadores permitem localizar o recorte. Edificações, arranjo de fachadas, desvios de acesso, vegetação e propriedades rurais são uma interpretação para o jogo. Peças e pintura do atlas produzidas no projeto com materiais já creditados.
+
+Etapa 6, fase 1. Camada de movimento e IK próprios sobre os personagens fornecidos e o esqueleto, as animações e os equipamentos do Lyra já instalados. Não incluí assets do Lyra na cópia de publicação.
