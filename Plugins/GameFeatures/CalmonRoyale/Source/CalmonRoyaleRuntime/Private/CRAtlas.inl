@@ -15,6 +15,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "InputCoreTypes.h"
 #include "CRHUD51.inl"
+#include "CRRota6.inl"
 
 void UCRPainel::AbrirMapa(bool Mostrar)
 {
@@ -32,7 +33,7 @@ void UCRPainel::AbrirMapa(bool Mostrar)
 void UCRPainel::Marcar(FVector2D UV)
 {
     if(UV.GetAbsMax()>1.)return;
-    Alvo=UV*100000.;Marcado=true;
+    Alvo=UV*100000.;Marcado=true;Caminho6.Reset();Proxima6=0;
     UE_LOG(LogTemp,Display,TEXT("CR_E4 marcou %s"),*Alvo.ToString());
 }
 void UCRPainel::LerTeclas()
@@ -70,6 +71,15 @@ void UCRPainel::Navegar(const UCRFluxoPartidaComponent& F)
     if(F.Fase==ECRFase::Fim)AbrirMapa(false);
     auto* V=P->FindComponentByClass<UCRVooComponent>();
     auto* C=F.Config.Get();
+    if(Marcado&&(!V||V->Estado==ECRVoo::Solo)&&!F.Treino6)
+    {
+        FVector2D Aqui6(P->GetActorLocation());
+        if(GetWorld()->GetTimeSeconds()>=Proxima6&&(Proxima6==0||(Origem6-Aqui6).Size()>880.))
+        {
+            Origem6=Aqui6;Proxima6=GetWorld()->GetTimeSeconds()+.58;
+            CRRota::Trajeto(Aqui6,Alvo,Caminho6);
+        }
+    }
     int Proximo=-1;
     if(V && V->Estado!=ECRVoo::Solo && C)
     {
@@ -282,6 +292,46 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
                 Txt(PontoMenor.Nome,Q,10,Branco,true);Rotulos.Add(Q);Pronto=true;break;
             }
             if(Pronto)break;
+        }
+    }
+    auto Tracejar=[&](D De,D Para,Cor Tinta,double& Fio)
+    {
+        D A=Projetar(De),B=Projetar(Para);
+        double T=(B-A).Size();
+        if(T<.001)return;
+        D Eixo=(B-A)/T;
+        for(double I=-Fio;I<T;I+=16.)
+        {
+            D U6=A+Eixo*FMath::Max(I,0.),V6=A+Eixo*FMath::Min(I+10.,T);
+            if(I+10.<=0.||!Dentro(U6)||!Dentro(V6))continue;
+            Linha(U6,V6,Cor(.012,.015,.019,1),M?9.f:7.f);Linha(U6,V6,Tinta,M?5.5f:4.2f);
+        }
+        Fio=FMath::Fmod(Fio+T,13.);
+    };
+    if(Marcado)
+    {
+        D De=Eu;double Fio6=0,Metros=0;
+        const Cor LinhaOuro6(1.f,.755f,.014f,1.f);
+        if(!Voo)for(const auto& No6:Caminho6)
+        {
+            Tracejar(De,No6,LinhaOuro6,Fio6);Metros+=(No6-De).Size()*.01;De=No6;
+        }
+        Tracejar(De,Alvo,LinhaOuro6,Fio6);Metros+=(Alvo-De).Size()*.01;
+        Txt(FString::Printf(TEXT("%s   %d m"),Voo?TEXT("DIRETO"):Caminho6.Num()?TEXT("ROTA"):TEXT("DIRETO"),int32(FMath::RoundToInt(Metros))),Centro+D(0,R+(M?19.:52.)),12,Amarelo,true);
+    }
+    if(IsValid(Z)&&Z->Etapa>=0)
+    {
+        auto Seguro=Z->Atual();
+        D Centro6=Seguro.Centro,Dir=(Centro6-Eu).GetSafeNormal();
+        if((Centro6-Eu).Size()>Seguro.Raio&&Seguro.Raio>0)
+        {
+            double Fio=0;
+            Tracejar(Eu,Centro6-Dir*FMath::Max(0.,Seguro.Raio-380.),Agua,Fio);
+            if(!M)
+            {
+                D Eixo=Dir.GetRotated(-Ang),Seta=Centro+Eixo*(R-5.);
+                for(int Lado:{-1,1})Linha(Seta,Seta-Eixo.GetRotated(Lado*29.)*16,Agua,4);
+            }
         }
     }
     auto Pino=[&](D Mundo,Cor C,const TCHAR* Nome)

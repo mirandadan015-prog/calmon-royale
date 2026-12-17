@@ -8,6 +8,9 @@ class CALMONROYALERUNTIME_API UCRPainel : public UUserWidget
 {
     GENERATED_BODY()
 public:
+    TArray<FVector2D> Caminho6;
+    FVector2D Origem6=FVector2D::ZeroVector;
+    double Proxima6=0;
     bool Aberto=false,Marcado=false;
     FVector2D Alvo=FVector2D::ZeroVector;
     void AbrirMapa(bool Mostrar);

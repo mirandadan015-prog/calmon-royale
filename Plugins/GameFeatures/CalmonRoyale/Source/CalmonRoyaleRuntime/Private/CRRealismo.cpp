@@ -342,6 +342,7 @@ struct FEnsaio
             if(!Passo)
             {
                 FS->Limite+=15.f;Um->Selecionar(4);Dois->Selecionar(2);++Passo;Anterior=Agora;
+                if(Rotulo==TEXT("E6_Rede")){Um->Confirmar6(TEXT("Jogador_A"));Dois->Confirmar6(TEXT("Jogador_B"));}
                 UE_LOG(LogTemp,Display,TEXT("CR_ROUPA Rede duas escolhas enviadas"));
                 return true;
             }
@@ -349,6 +350,12 @@ struct FEnsaio
             if(R1->Escolha==4&&R2->Escolha==2&&R1->Modelo->Ativo==R1->Catalogo[4]&&R2->Modelo->Ativo==R2->Catalogo[2])
             {
                 UE_LOG(LogTemp,Display,TEXT("CR_ROUPA cliente recebeu %s e servidor recebeu %s"),*R2->Modelo->Ativo->Nome.ToString(),*R1->Modelo->Ativo->Nome.ToString());
+                if(Rotulo==TEXT("E6_Rede"))
+                {
+                    if(!FS->Treino6||!FC->Treino6||!R1->Pronto6||!Dois->Pronto6||FC->Lista.Num()!=30)return true;
+                    if(PC1->PlayerState->GetPlayerName()!=TEXT("Jogador_A")||PC2->PlayerState->GetPlayerName()!=TEXT("Jogador_B"))return true;
+                    UE_LOG(LogTemp,Display,TEXT("E6 dois nomes, patio e 30 participantes em servidor e cliente"));
+                }
                 return Fim(true,TEXT("Skins em dois mundos"));
             }
             return true;
@@ -850,7 +857,7 @@ struct FEnsaio
         else if(Passo==13 && Desde>1)
         {
             PC->ConsoleCommand(TEXT("stat RHI"));
-            if(Rotulo.StartsWith(TEXT("E51_Medir"))||Rotulo.StartsWith(TEXT("E52_Medir")))return Fim(true,TEXT("FPS do HUD"));
+            if(Rotulo.StartsWith(TEXT("E51_Medir"))||Rotulo.StartsWith(TEXT("E52_Medir"))||Rotulo.StartsWith(TEXT("E6_Medir")))return Fim(true,TEXT("FPS do HUD"));
             if(Parte==TEXT("C") || Parte==TEXT("D"))
             {
                 if(F->Vivos!=30)return Fim(false,TEXT("Amostra sem 30 vivos"));
@@ -1017,7 +1024,7 @@ void Registrar()
     if(!FParse::Value(FCommandLine::Get(),TEXT("CRRealismo="),Ensaio->Parte)) return;
     FParse::Value(FCommandLine::Get(),TEXT("E5Rotulo="),Ensaio->Rotulo);
     FCoreDelegates::OnEndFrame.AddLambda([Ensaio](){Ensaio->Quadro();});
-    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Ensaio](float D){return Ensaio->Tick(D);}),0.08f);
+    FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Ensaio](float D){return Ensaio->Tick(D);}),Ensaio->Rotulo==TEXT("E6_Integrado")?0.f:0.08f);
 }
 }
 #endif

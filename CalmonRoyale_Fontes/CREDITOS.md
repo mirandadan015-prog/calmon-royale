@@ -74,3 +74,5 @@ Etapa 6, fase 6. Lobby e perfil em Slate e SaveGame do Unreal. Personagens e rou
 Etapa 6, fase 7. Fase7.py cria o pátio, as bandeirolas e os alvos. Equipamentos referenciados do próprio Lyra.
 
 Etapa 6, fase 8. Ônibus, malas, guichê e passagem de plataforma por Fase8.py. Passageiros reutilizam personagens locais com poses procedurais próprias.
+
+Etapa 6, fase 9. Malha de orientação criada a partir de dados © colaboradores do OpenStreetMap, licença ODbL, https://www.openstreetmap.org/copyright, e de estradas rurais do projeto. Referências do painel fornecidas pelo usuário e capturas do próprio jogo.

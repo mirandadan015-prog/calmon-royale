@@ -560,14 +560,14 @@ void UCRFluxoPartidaComponent::Atualizar()
             if (J.Estado && J.Estado->IsABot()) CRPartida::PausarIA(J.Estado->GetOwningController(),true);
         if(UCRPontos::Ativo(GetWorld()))
         {
-            static const bool Exigir6=!FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo="))||FString(FCommandLine::Get()).Contains(TEXT("E6_F6"))||FString(FCommandLine::Get()).Contains(TEXT("E6_Integrado"));
+            static const bool Exigir6=!FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo="))||FString(FCommandLine::Get()).Contains(TEXT("E6_Rede"))||FString(FCommandLine::Get()).Contains(TEXT("E6_F6"))||FString(FCommandLine::Get()).Contains(TEXT("E6_Integrado"));
             if(Exigir6)for(const auto& J:Lista)if(J.Estado&&!J.Estado->IsABot()&&J.Estado->GetPawn())
                 if(auto* T=J.Estado->GetPawn()->FindComponentByClass<UCRTrajes>();!T||!T->Pronto6)
                 {Limite=GetWorld()->GetTimeSeconds()+Config->TempoSaguao;return;}
         }
         const FString Args6(FCommandLine::Get());
         if(UCRPontos::Ativo(GetWorld())&&Vivos==Capacidade&&Limite&&
-            (!Args6.Contains(TEXT("-CRRealismo="))||Args6.Contains(TEXT("E6_F7"))||Args6.Contains(TEXT("E6_Integrado"))))
+            (!Args6.Contains(TEXT("-CRRealismo="))||Args6.Contains(TEXT("E6_Rede"))||Args6.Contains(TEXT("E6_F7"))||Args6.Contains(TEXT("E6_Integrado"))))
         {
             if(!Treino6)Treinar6(true);
             if(Restante()>0){Praticar6();return;}

@@ -1,3 +1,134 @@
+if(Rotulo==TEXT("E6_Integrado")&&Passo==7&&Etapa6<17)
+{
+    auto* Jogador6=CastChecked<ACharacter>(P);
+    auto* Traje6=P->FindComponentByClass<UCRTrajes>();
+    auto Proximo6=[&](){++Etapa6;Anterior=Agora;};
+    if(Etapa6==5)
+    {
+        B->Esvaziar(false);
+        // Separa o trajeto a pé dos pontos de pouso dos bots e das coletas por proximidade.
+        bool Achou6=false;
+        for(int K6=0;K6<45;++K6)
+        {
+            FVector Inicio6(47220+(K6%5)*1200,36100-(K6/5)*550,98);
+            FHitResult Chao6;
+            if(!W->LineTraceSingleByObjectType(Chao6,Inicio6+FVector(0,0,600),Inicio6-FVector(0,0,220),FCollisionObjectQueryParams(ECC_WorldStatic))||Chao6.ImpactPoint.Z>22)continue;
+            Inicio6.Z=Chao6.ImpactPoint.Z+118;
+            if(W->OverlapBlockingTestByChannel(Inicio6+FVector(330,0,20),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeBox(FVector(436,101,111))))continue;
+            if(F->Loot&&F->Loot->Perto(Inicio6+FVector(330,0,0),740,false)>=0)continue;
+            BaseCar=Inicio6;Achou6=true;break;
+        }
+        if(!Achou6)return Fim(false,TEXT("Percurso livre"));
+        P->SetActorLocation(BaseCar,false,nullptr,ETeleportType::TeleportPhysics);
+        Proximo6();return true;
+    }
+    if(Etapa6==6)
+    {
+        P->AddMovementInput(FVector::ForwardVector,1,true);
+        if(Desde<1.15)return true;
+        UE_LOG(LogTemp,Display,TEXT("E6 movimento modo=%d habilitado=%d limite=%.1f"),int(Jogador6->GetCharacterMovement()->MovementMode),Jogador6->GetCharacterMovement()->IsComponentTickEnabled(),Jogador6->GetCharacterMovement()->GetMaxSpeed());
+        UE_LOG(LogTemp,Display,TEXT("E6 a pe %.2f m armas=%d v=%.1f"),FVector::Dist2D(P->GetActorLocation(),BaseCar)*.01,B->Armas(),P->GetVelocity().Size2D());
+        if(FVector::Dist2D(P->GetActorLocation(),BaseCar)<175||B->Armas())return Fim(false,TEXT("Andar desarmado"));
+        Jogador6->Crouch();Proximo6();return true;
+    }
+    if(Etapa6==7&&Desde>.68)
+    {
+        if(!Jogador6->bIsCrouched)return Fim(false,TEXT("Agachar"));
+        Jogador6->UnCrouch();Proximo6();return true;
+    }
+    if(Etapa6==8&&Desde>.4)
+    {
+        Jogador6->Jump();Proximo6();return true;
+    }
+    if(Etapa6==9&&Desde>.24)
+    {
+        Jogador6->StopJumping();if(!Jogador6->GetCharacterMovement()->IsFalling())return Fim(false,TEXT("Salto"));
+        Proximo6();return true;
+    }
+    if(Etapa6==10&&Desde>1.12)
+    {
+        if(!B->Armas()&&!B->Guardar({ECRItem::Rifle}))return Fim(false,TEXT("Rifle"));
+        Proximo6();return true;
+    }
+    if(Etapa6==11&&Desde>1.13)
+    {
+        if(!Traje6||!Traje6->Modelo||!Traje6->Modelo->Arma6)return Fim(false,TEXT("Mira"));
+        for(TActorIterator<ACRVeiculo> It(W);It;++It)
+        {
+            auto& Candidato6=It->Moto()?BikeTeste:VeicTeste;
+            if(!Candidato6.IsValid()||FVector::DistSquared2D(It->GetActorLocation(),FVector(49500,39700,0))<FVector::DistSquared2D(Candidato6->GetActorLocation(),FVector(49500,39700,0)))Candidato6=*It;
+        }
+        if(!BikeTeste.IsValid()||!VeicTeste.IsValid())return Fim(false,TEXT("Frota"));
+        B->Esvaziar(false);Proximo6();return true;
+    }
+    if(Etapa6==12||Etapa6==13)
+    {
+        auto* Veiculo6=Etapa6==12?VeicTeste.Get():BikeTeste.Get();
+        if(!ACRVeiculo::Atual(P))
+        {
+            BaseCar=Veiculo6->GetActorLocation();
+            P->SetActorLocation(BaseCar+FVector(0,198,54),false,nullptr,ETeleportType::TeleportPhysics);
+            if(!Veiculo6->Usar(Jogador6))return Fim(false,TEXT("Entrar integrado"));
+            Anterior=Agora;return true;
+        }
+        Veiculo6->Comando(1,.025,false);
+        if(Desde<2.35)return true;
+        double M6=FVector::Dist2D(BaseCar,Veiculo6->GetActorLocation())*.01;
+        UE_LOG(LogTemp,Display,TEXT("E6 percurso %d = %.2f m"),Etapa6,M6);
+        if(M6<1||!Veiculo6->Usar(Jogador6))return Fim(false,TEXT("Conduzir"));
+        Proximo6();return true;
+    }
+    if(Etapa6==14&&Desde>.5)
+    {
+        P->SetActorLocation(UCRPontos::Dados()->Origem(3)+FVector(0,-515,123),false,nullptr,ETeleportType::TeleportPhysics);
+        PC->SetControlRotation(FRotator(-10,-160,0));F->Painel->Marcar({-.3,.18});Proximo6();return true;
+    }
+    if(Etapa6==15&&Desde>1.75)
+    {
+        int Pessoas6=CR6::VerTerminal(W,-1);
+        UE_LOG(LogTemp,Display,TEXT("E6 integrado terminal=%d vias=%d"),Pessoas6,F->Painel->Caminho6.Num());
+        if(Pessoas6%100!=12||!F->Painel->Caminho6.Num())return Fim(false,TEXT("Visita e rota"));
+        Proximo6();return true;
+    }
+    if(Etapa6==16)
+    {
+        FVector Objetivo6(F->Painel->Caminho6.Num()?F->Painel->Caminho6[0]:F->Painel->Alvo,0);
+        FVector Vetor6=(Objetivo6-P->GetActorLocation()).GetSafeNormal2D();
+        PC->SetControlRotation(Vetor6.Rotation());P->AddMovementInput(Vetor6,1,true);
+        if(Desde>1.35)Proximo6();
+    }
+    return true;
+}
+if(Rotulo==TEXT("E6_F9"))
+{
+    if(!F->Limite||F->Lista.Num()!=30||!F->Painel)return true;
+    auto* Mapa6=F->Painel.Get();
+    if(!Passo)
+    {
+        F->Limite+=125;
+        P->SetActorLocation(UCRPontos::Dados()->Origem(5)+FVector(1100,2450,112),false,nullptr,ETeleportType::TeleportPhysics);
+        PC->SetControlRotation(FRotator(-12,-111,0));
+        Mapa6->Marcar(FVector2D(-.59,.37));Mapa6->AbrirMapa(true);++Passo;Anterior=Agora;return true;
+    }
+    if(Desde<1.65)return true;
+    if(Passo==1)
+    {
+        UE_LOG(LogTemp,Display,TEXT("E6 rota vias=%d"),Mapa6->Caminho6.Num());
+        if(Mapa6->Caminho6.Num()<3)return Fim(false,TEXT("Caminho"));
+        Foto(TEXT("Mapa"));++Passo;return true;
+    }
+    if(Passo==2){
+        Mapa6->AbrirMapa(false);
+        F->Zona=W->SpawnActor<ACRZona>();
+        F->Zona->SetActorTickEnabled(false);F->Zona->Etapa=0;F->Zona->De.Centro=FVector2D(16300,-8800);
+        F->Zona->De.Raio=14000;F->Zona->Para=F->Zona->De;F->Zona->Inicio=F->Zona->Agora()+90;F->Zona->Fim=F->Zona->Inicio+40;
+        ++Passo;Anterior=Agora;return true;
+    }
+    if(Passo==3){Foto(TEXT("Mini"));++Passo;return true;}
+    if(Passo==4){Mapa6->Marcar({-.75,-.95});++Passo;Anterior=Agora;return true;}
+    if(Passo==5){Foto(TEXT("Direto"));++Passo;return true;}
+    return Fim(Mapa6->Caminho6.Num()==0,TEXT("Navegacao"));
+}
 if(Rotulo==TEXT("E6_F8"))
 {
     if(!F->Limite||F->Lista.Num()!=30)return true;
