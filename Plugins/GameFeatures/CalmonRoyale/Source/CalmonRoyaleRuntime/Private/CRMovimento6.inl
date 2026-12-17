@@ -109,8 +109,9 @@ void ACRModelo::Mover(float Dt)
     const float Flex=FMath::Sin(Pouso6*9.817f);
     float Alt=-(3+31*Baixo6+Flex*18+Forca*(2+3*B*B))+Resp*.45f;
     float Dobra=Deita6;
-    float Queda6=0,Velame6=0;
-    // AJUSTE_AEREO
+    float Velame6=Aberto?V->Inflar:0;
+    float Queda6=Livre?75+V->Avanco*39:Aberto?75*(1-Velame6):0;
+    if(Ar&&(Livre||Aberto))Girar(Torso,FVector::RightVector,V->Curva*19+FMath::Sin(V->TempoAr*3)*3);
     L[Pel].AddToTranslation(FVector(0,-6*Baixo6,Alt-57*Dobra)*Esc);
     Girar(Pel,FVector::ForwardVector,-89*Dobra-Queda6);
     Girar(Torso,FVector::ForwardVector,-Corrida*12-12*Baixo6+Resp*.85f+Recuo*3+12*Dobra);
@@ -151,7 +152,11 @@ void ACRModelo::Mover(float Dt)
             Mao=FMath::Lerp(Mao,Punho,Mira6);
         }
         Mao=FMath::Lerp(Mao,FVector(S*25,64-A*S*11,12)*Esc,Dobra);
-        // MEMBROS_AEREOS
+        if(Livre||Aberto)
+        {
+            Mao=FMath::Lerp(FVector(S*79,27,101),FVector(S*37,23,179),Velame6)*Esc;
+            AlvoPe=FMath::Lerp(FVector(S*38,-75,117+V->Avanco*36),FVector(S*16,24+A*7,22),Velame6)*Esc;
+        }
         CRMover::Cadeia(L,C,T,J,Pe,AlvoPe,FVector(S*.18,1,.07));
         CRMover::Cadeia(L,C,O,E,M,Mao,FVector(S*.53,-.4,-1));
         // A orientação do punho é independente da extensão e do polo do cotovelo.

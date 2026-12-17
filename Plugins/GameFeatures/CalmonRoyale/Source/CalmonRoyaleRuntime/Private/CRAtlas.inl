@@ -84,13 +84,13 @@ void UCRPainel::Navegar(const UCRFluxoPartidaComponent& F)
             bool Aberta=V->Estado==ECRVoo::Aberto;
             for(int I=0;I<220&&B.Z>Piso+90;++I)
             {
-                if(B.Z-Piso<=12090)Aberta=true;
-                Vel=Aberta?C->VelocidadeVertical*100:FMath::Min((Frente>.5?C->TerminalMergulho:C->TerminalLivre)*100.,Vel+294.);
+                if(B.Z-Piso<=90+C->AbrirAcima*100)Aberta=true;
+                Vel=Aberta?C->VelocidadeVertical*100:FMath::Min((Frente<0?21.:Frente>.5?C->TerminalMergulho:C->TerminalLivre)*100.,Vel+294.);
                 double Dt=FMath::Min(.2,(B.Z-Piso-90)/FMath::Max(Vel,1.));
                 if(Aberta)R+=Giro*Dt*C->GiroGraus;
-                else R=FMath::FixedTurn(R,PC->GetControlRotation().Yaw,150.*Dt);
+                else R+=Giro*93.*Dt;
                 const FRotator Y(0,R,0);
-                B+=(Y.Vector()*(Aberta?100.*C->VelocidadeHorizontal:850.+Frente*800)+FRotationMatrix(Y).GetUnitAxis(EAxis::Y)*(Aberta?0.:Giro*1200))*Dt;
+                B+=(Y.Vector()*(Aberta?100.*C->VelocidadeHorizontal:double(UCRVooComponent::Horizontal(Frente))))*Dt;
                 B.Z-=Vel*Dt;
                 B.X=FMath::Clamp(B.X,-99700.,99700.);B.Y=FMath::Clamp(B.Y,-99700.,99700.);
             }
@@ -339,7 +339,8 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
     }
     if(LocalAtual>=0&&GetWorld()->GetTimeSeconds()<Ate)
         Txt(Carta->Lugares[LocalAtual].Titulo(),D(W*.5,H*.205),26,Branco,true);
-    if(Voo)Txt(FString::Printf(TEXT("POUSO  ~%d m     %s"),int((Pouso-Eu).Size()/100),Bordo?TEXT("ESPAÇO   Saltar"):V->Estado==ECRVoo::Livre?TEXT("ESPAÇO   Abrir"):TEXT("A / D   Virar")),D(W*.5,H*.855),13,Agua,true);
+            if(Voo&&!Bordo)Txt(FString::Printf(TEXT("ALTURA  %d m"),FMath::Max(0,int(V->Altura/100))),D(W*.5,H*.82),15,Branco,true);
+        if(Voo)Txt(FString::Printf(TEXT("POUSO  ~%d m     %s"),int((Pouso-Eu).Size()/100),Bordo?TEXT("ESPAÇO   Saltar"):V->Estado==ECRVoo::Livre?TEXT("ESPAÇO   Abrir"):TEXT("A / D   Virar")),D(W*.5,H*.855),13,Agua,true);
     else if(!Visor51)if(auto* B=PC->FindComponentByClass<UCRBolsaComponent>())
     {
         Txt(B->bColete?TEXT("COLETE ATIVO"):TEXT("SEM COLETE"),D(W*.5,H-37),10,B->bColete?Agua:Branco,true);

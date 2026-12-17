@@ -717,7 +717,7 @@ struct FEnsaio
         else if(Passo==4 && V->Estado==ECRVoo::Aberto)
         {
             UE_LOG(LogTemp,Display,TEXT("CR_R2 abertura auto=%d altura=%.2f m"),V->bAutomatico,V->Altura/100);
-            if(!V->bAutomatico || V->Altura>12010 || V->Altura<9500) return Fim(false,TEXT("Abertura"));
+            if(!V->bAutomatico || V->Altura>F->Config->AbrirAcima*100+20 || V->Altura<(F->Config->AbrirAcima-22)*100) return Fim(false,TEXT("Abertura"));
             Anterior=Agora; ++Passo;
         }
         else if(Passo==5 && Desde>2)

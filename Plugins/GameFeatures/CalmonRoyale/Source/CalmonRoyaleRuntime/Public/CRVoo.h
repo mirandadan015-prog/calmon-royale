@@ -55,7 +55,13 @@ public:
     UPROPERTY(Transient) TObjectPtr<UCRConfigPartida> DadosVoo;
     UPROPERTY(Transient) TObjectPtr<ACameraActor> Camera;
     UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Cobertura;
-    float Queda=0, Altura=0;
+    UPROPERTY(Replicated) float Queda=0;
+    UPROPERTY(Replicated) float Altura=0;
+    UPROPERTY(Replicated) float Avanco=0;
+    UPROPERTY(Replicated) float Curva=0;
+    float Inflar=0,TempoAr=0;
+    FVector Saida6=FVector::ZeroVector;
+    static float Horizontal(float Comando){return Comando<0?2250-1775*Comando:2250-680*Comando;}
     bool bAutomatico=false, bEjetado=false;
     void AtivarQueda();
 #if WITH_EDITOR
@@ -63,7 +69,7 @@ public:
     FVector DestinoProva=FVector::ZeroVector;
 #endif
 private:
-    float Quando=1, Avanco=0, Curva=0, Olhar=0, Envio=0;
+    float Quando=1, Olhar=0, Envio=0;
     float Gravidade=1, Controle=0;
     ECRVoo Ultimo=ECRVoo::Solo;
     bool bIniciado=false;

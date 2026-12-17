@@ -60,3 +60,5 @@ Etapa 5.2 • Parte A. Baú, canteiros, copas, gramíneas e acabamento do terren
 Etapa 5.2 • Parte B. Ruas, nomes, áreas de água e posições de referência adaptados de © colaboradores do OpenStreetMap, https://www.openstreetmap.org/copyright . Dados sob ODbL 1.0, obtidos do arquivo local e de https://overpass-api.de/api/interpreter em 16/12/2026. O script de consulta e a lista dos identificadores permitem localizar o recorte. Edificações, arranjo de fachadas, desvios de acesso, vegetação e propriedades rurais são uma interpretação para o jogo. Peças e pintura do atlas produzidas no projeto com materiais já creditados.
 
 Etapa 6, fase 1. Camada de movimento e IK próprios sobre os personagens fornecidos e o esqueleto, as animações e os equipamentos do Lyra já instalados. Não incluí assets do Lyra na cópia de publicação.
+
+Etapa 6, fase 2. Animação e mecânica de voo próprias sobre o velame original do Calmon Royale.

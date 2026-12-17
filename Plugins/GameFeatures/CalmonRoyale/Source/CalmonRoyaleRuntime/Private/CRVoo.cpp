@@ -48,6 +48,9 @@ void UCRVooComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
     DOREPLIFETIME(UCRVooComponent,Indice);
     DOREPLIFETIME_CONDITION(UCRVooComponent,Posicao,COND_OwnerOnly);
     DOREPLIFETIME(UCRVooComponent,Rumo);
+    DOREPLIFETIME_CONDITION(UCRVooComponent,Altura,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UCRVooComponent,Queda,COND_OwnerOnly);
+    DOREPLIFETIME(UCRVooComponent,Avanco);DOREPLIFETIME(UCRVooComponent,Curva);
 }
 
 void UCRVooComponent::Embarcar(ACRAviao* Rota,UCRConfigPartida* Dados,int32 Cor)
@@ -120,7 +123,7 @@ void UCRVooComponent::AtivarQueda()
         Fonte->EnableStreamingSource();
         Fonte->RegisterComponent();
     }
-    Estado=ECRVoo::Livre;
+    Saida6=Posicao;TempoAr=0;Inflar=0;Estado=ECRVoo::Livre;
     P->ForceNetUpdate();
 }
 
@@ -180,17 +183,20 @@ void UCRVooComponent::Descer(float Dt)
     if (bAberto)
     {
         Rumo=FRotator::NormalizeAxis(Rumo+Curva*DadosVoo->GiroGraus*Dt);
-        Queda=DadosVoo->VelocidadeVertical*100;
+        Queda=FMath::FInterpTo(Queda,DadosVoo->VelocidadeVertical*100,Dt,6.8f);
+#if WITH_EDITOR
+        if(bEnsaiado)Queda=DadosVoo->VelocidadeVertical*100;
+#endif
     }
     else
     {
-        Rumo=FMath::FixedTurn(Rumo,Olhar,150.f*Dt);
-        const float Terminal=(Avanco>.5f?DadosVoo->TerminalMergulho:DadosVoo->TerminalLivre)*100;
-        Queda=FMath::Min(Terminal,Queda+FMath::Abs(M->GetGravityZ())*Dt);
+        Rumo=FRotator::NormalizeAxis(Rumo+Curva*93.f*Dt);
+        const float Terminal=(Avanco>0?FMath::Lerp(DadosVoo->TerminalLivre,DadosVoo->TerminalMergulho,Avanco):FMath::Lerp(DadosVoo->TerminalLivre,21.f,-Avanco))*100;
+        Queda=FMath::FInterpConstantTo(Queda,Terminal,Dt,Queda>Terminal?2350.f:FMath::Abs(M->GetGravityZ()));
     }
     const FRotator Rot(0,Rumo,0);
-    FVector V=Rot.Vector()*(bAberto?DadosVoo->VelocidadeHorizontal*100:850+Avanco*800);
-    if (!bAberto) V+=FRotationMatrix(Rot).GetUnitAxis(EAxis::Y)*Curva*1500*M->AirControl;
+    FVector V=Rot.Vector()*(bAberto?DadosVoo->VelocidadeHorizontal*100:Horizontal(Avanco));
+    if(!bAberto&&FVector::DistSquared2D(A,Saida6)>FMath::Square(60000.)&&FVector::DotProduct(V.GetSafeNormal2D(),(A-Saida6).GetSafeNormal2D())>0){V.X=0;V.Y=0;}
     V.Z=-Queda;
     FVector B=A+V*Dt;
     const double Limite=UCRPontos::Ativo(GetWorld())?99700.:98400.;
@@ -253,7 +259,7 @@ Cobertura=NewObject<UStaticMeshComponent>(P);
         Cobertura->SetCanEverAffectNavigation(false);
         Cobertura->SetCastShadow(false);
         Cobertura->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/CalmonRoyale/Voo/SM_CR_Velame.SM_CR_Velame")));
-        Cobertura->RegisterComponent();
+        Cobertura->SetRelativeScale3D(FVector(.09,.09,.06));Cobertura->RegisterComponent();
         CRModelo::Pintar(Cobertura,Indice);
 
     }
@@ -283,9 +289,9 @@ void UCRVooComponent::AtualizarLocal(float Dt)
     const bool bBordo=Estado==ECRVoo::Bordo;
     if (Camera)
     {
-        const FRotator Rot(bBordo?-18:(Estado==ECRVoo::Aberto?-13:-23),bBordo?Rumo+24:Rumo,0);
-        FVector Alvo=bBordo && Aviao?Aviao->GetActorLocation():P->GetActorLocation()+FVector(0,0,Estado==ECRVoo::Aberto?180:85);
-        Camera->SetActorLocationAndRotation(Alvo-Rot.Vector()*(bBordo?2560.:(Estado==ECRVoo::Aberto?860.:670.)),Rot);
+        const FRotator Rot(bBordo?-18:(Estado==ECRVoo::Aberto?-11:-20-Avanco*15),bBordo?Rumo+24:Rumo-Curva*7,Curva*4);
+        FVector Alvo=bBordo && Aviao?Aviao->GetActorLocation():P->GetActorLocation()+FVector(0,0,Estado==ECRVoo::Aberto?177:0);
+        Camera->SetActorLocationAndRotation(Alvo-Rot.Vector()*(bBordo?2560.:(Estado==ECRVoo::Aberto?820.:445.)),Rot);
         if (PC->GetViewTarget()!=Camera) PC->SetViewTarget(Camera);
     }
     bool bPular=PC->WasInputKeyJustPressed(EKeys::SpaceBar)||PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
@@ -294,6 +300,10 @@ void UCRVooComponent::AtualizarLocal(float Dt)
     if (!bBordo && (Envio-=Dt)<=0)
     {
         Envio=.066f;
+        if(FParse::Param(FCommandLine::Get(),TEXT("E6Teste"))&&(FString(FCommandLine::Get()).Contains(TEXT("E6_F2"))||FString(FCommandLine::Get()).Contains(TEXT("E6_Integrado"))))
+        {
+            ServerComando(TempoAr>2.2f?1.f:-.35f,Estado==ECRVoo::Aberto&&Inflar>=.92f&&TempoAr<15?1.f:0.f,Rumo);return;
+        }
         ServerComando(float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S)),
             float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A)),PC->GetControlRotation().Yaw);
     }
@@ -326,6 +336,15 @@ void UCRVooComponent::TickComponent(float Delta,ELevelTick Tipo,FActorComponentT
                 Restante-=D;
             }
         }
+    }
+    if(Estado!=ECRVoo::Solo&&Estado!=ECRVoo::Bordo)TempoAr+=Delta;
+    if(Estado==ECRVoo::Aberto&&Cobertura)
+    {
+        Inflar=FMath::Min(1.f,Inflar+Delta*1.36f);
+        float T=FMath::SmoothStep(0.f,1.f,Inflar);
+        float Osc=FMath::Sin(TempoAr*3);
+        Cobertura->SetRelativeScale3D(FVector(.09+.91*T,.09+.91*T,.1+.9*FMath::Sqrt(T)));
+        Cobertura->SetRelativeLocationAndRotation(FVector(0,0,110*(1-T)+Osc*3),FRotator(3*Osc,0,Curva*14+2*Osc));
     }
     if (Estado!=Ultimo) { Ultimo=Estado; Apresentar(); }
     if (Estado!=ECRVoo::Solo && P->IsLocallyControlled() && P->IsPlayerControlled()) AtualizarLocal(Delta);

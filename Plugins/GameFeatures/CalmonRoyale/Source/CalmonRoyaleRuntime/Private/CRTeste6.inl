@@ -1,3 +1,26 @@
+if(Rotulo==TEXT("E6_F2"))
+{
+    if(!V)return true;
+    if(!Passo&&V->Estado==ECRVoo::Bordo&&V->Aviao&&V->Aviao->Progresso()>.29f)
+    {
+        if(F->Painel)F->Painel->Marcar(FVector2D(.356,.26));
+        Vida=H->GetHealth();V->ServerSalto(false);++Passo;
+    }
+    else if(Passo==1&&V->TempoAr>1.52f&&V->Estado==ECRVoo::Livre){Foto(TEXT("Livre"));++Passo;}
+    else if(Passo==2&&V->TempoAr>3.8f&&V->Avanco>.9&&V->Estado==ECRVoo::Livre){Foto(TEXT("Mergulho"));++Passo;}
+    else if(Passo==3&&V->Estado==ECRVoo::Aberto)
+    {
+        UE_LOG(LogTemp,Display,TEXT("E6 abertura=%.2f deriva=%.2f"),V->Altura/100,FVector::Dist2D(P->GetActorLocation(),V->Saida6)*.01);
+        if(!V->bAutomatico||V->Altura>15050||V->Altura<13600)return Fim(false,TEXT("Abertura 150"));
+        ++Passo;
+    }
+    else if(Passo==4&&V->Cobertura&&V->Inflar>.45f){Foto(TEXT("Abrindo"));++Passo;}
+    else if(Passo==5&&V->Inflar>=1&&V->Curva>.9f&&Desde>1.22){Foto(TEXT("Curva"));++Passo;}
+    else if(Passo==6&&V->Estado==ECRVoo::Solo){Anterior=Agora;++Passo;}
+    else if(Passo==7&&Desde>.12){Foto(TEXT("Pouso"));++Passo;}
+    else if(Passo==8&&Desde>1)return Fim(!V->Cobertura&&H->GetHealth()>=Vida,TEXT("Queda direcionada e pouso"));
+    return true;
+}
 if(Rotulo==TEXT("E6_F1"))
 {
     auto* Hero=Cast<ACharacter>(P);auto* Traje=P->FindComponentByClass<UCRTrajes>();

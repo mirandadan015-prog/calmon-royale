@@ -290,7 +290,7 @@ void UCRFluxoPartidaComponent::BeginPlay()
     {
         Config=DuplicateObject<UCRConfigPartida>(Config,this);
         Config->Participantes=Config->ParticipantesPIE=30;
-        Config->AlturaAviao=430;Config->VelocidadeAviao=54;
+        Config->AlturaAviao=430;Config->AbrirAcima=150;Config->VelocidadeAviao=54;
         Config->VelocidadeVertical=7.5f;Config->VelocidadeHorizontal=12;
         Config->TempoSaguao=17;Config->PontoSaguao=FVector(-25850,-23100,118);
         Config->RaioInicialMetros=1416;
