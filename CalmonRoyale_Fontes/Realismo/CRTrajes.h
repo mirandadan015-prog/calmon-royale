@@ -37,6 +37,21 @@ public:
 };
 
 UCLASS()
+class UCRPerfil6 : public USaveGame
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(SaveGame) FString Nome=TEXT("Viajante");
+    UPROPERTY(SaveGame) int32 Nivel=1;
+    UPROPERTY(SaveGame) float Volume=1;
+    UPROPERTY(SaveGame) float Sensibilidade=1;
+    UPROPERTY(SaveGame) bool Trocar=false;
+    UPROPERTY(SaveGame) int32 Partidas=0;
+    UPROPERTY(SaveGame) int32 Vitorias=0;
+    UPROPERTY(SaveGame) int32 Eliminacoes=0;
+    UPROPERTY(SaveGame) int32 Melhor=0;
+};
+UCLASS()
 class UCRGuardaRoupaSave : public USaveGame
 {
     GENERATED_BODY()
@@ -51,6 +66,7 @@ class CALMONROYALERUNTIME_API ACRModelo : public AActor
     GENERATED_BODY()
 public:
     ACRModelo();
+    void Passageiro(float Passo6,float Forca6,bool Sentado6,bool Pagar6);
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> Corpo;
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> Roupa;
     UPROPERTY() TObjectPtr<USkeletalMeshComponent> Rosto;
@@ -101,6 +117,15 @@ public:
     UFUNCTION(Server,Unreliable) void Acelerar(float Frente,float Lado,bool Freio);
     float Envio6=0;
     bool Correndo6=false;
+    UPROPERTY() TObjectPtr<UCRPerfil6> Perfil6;
+    UPROPERTY(Replicated) bool Pronto6=false;
+    TSharedPtr<class SEditableTextBox> Campo6;
+    bool Invalido6=false,Chamou6=false;
+    int Tela6=0;
+    void Salvar6();
+    void Lobby6(int Tela);
+    void Jogar6();
+    UFUNCTION(Server,Reliable) void Confirmar6(const FString& Nome);
     int Novos=0;
     int MenuAtual=0;
     int Destaque=0;

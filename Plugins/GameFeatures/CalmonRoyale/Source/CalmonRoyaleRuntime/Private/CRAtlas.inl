@@ -306,6 +306,7 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         }
     }
     if(ACRVeiculo::Atual(P))Txt(TEXT("WASD   Dirigir    •    Espaço   Frear    •    F   Sair"),D(W*.5,H*.75),14,Amarelo,true);
+    if(!M&&!Voo&&PC->PlayerState)Txt(PC->PlayerState->GetPlayerName().Left(16),D(W*.5,H-62),10,Branco,true);
     if(Voo)Pino(Pouso,Agua,TEXT("POUSO"));
     if(Marcado)Pino(Alvo,Amarelo,TEXT("DESTINO"));
     D Pos=Projetar(Eu);

@@ -184,6 +184,8 @@ struct FCRVisor51
         auto* W=Mundo.Get();if(!W)return;
         auto* A=CRInterface::Jogador(Msg.Instigator.Get());auto* B=CRInterface::Jogador(Msg.Target.Get());
         if(!B||B->GetWorld()!=W||!A||A==B)return;
+        if(auto* Dono6=Cast<APlayerController>(A->GetOwningController());Dono6&&Dono6->IsLocalController()&&Dono6->GetPawn())
+            if(auto* T=Dono6->GetPawn()->FindComponentByClass<UCRTrajes>();T&&T->Perfil6){++T->Perfil6->Eliminacoes;T->Salvar6();}
         Ico Tipo=Ico::Outro;
         if(auto* Controle=A->GetOwningController())
         {
@@ -196,7 +198,7 @@ struct FCRVisor51
         }
         auto NomeCurto=[](APlayerState* PS)
         {
-            if(auto* Dono=Cast<APlayerController>(PS->GetOwningController());Dono&&Dono->IsLocalController())return FString(TEXT("Você"));
+            if(auto* Dono=Cast<APlayerController>(PS->GetOwningController());Dono&&Dono->IsLocalController())return PS->GetPlayerName().Left(16);
             auto Nome=PS->GetPlayerName();int32 Traco=0;
             if(Nome.FindLastChar(TCHAR('-'),Traco)&&Traco>0&&Nome.Len()-Traco>12)Nome.LeftInline(Traco);
             return Nome.Left(14);
@@ -220,6 +222,7 @@ struct FCRVisor51
         if(Ultima!=F.Fase)
         {
             if(F.Fase==ECRFase::Saguao){Avisos.Reset();Tentativas=0;Inspecao=0;}
+            if(F.Fase==ECRFase::Fim)CR6::Resultado(PC,F.Posicao(PC->PlayerState));
             Ultima=F.Fase;
         }
         // Só os widgets de informação substituídos. Preserva a mira, as entradas e os menus do Lyra.

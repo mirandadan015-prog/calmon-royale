@@ -1,4 +1,6 @@
 #include "CRPainel.h"
+#include "CRSeis.h"
+#include "CRTrajes.h"
 #include "CRFluxoPartidaComponent.h"
 #include "CRZona.h"
 #include "CRLoot.h"

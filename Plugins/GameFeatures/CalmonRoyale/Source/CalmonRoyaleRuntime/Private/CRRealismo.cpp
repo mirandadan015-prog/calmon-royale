@@ -5,6 +5,8 @@ namespace CRBolsa { ULyraQuickBarComponent* Barra(AActor*); }
 #include "CRVoo.h"
 #include "CRLoot.h"
 #include "CRSeis.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Kismet/GameplayStatics.h"
 #include "CRVeiculo.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/StaticMeshComponent.h"

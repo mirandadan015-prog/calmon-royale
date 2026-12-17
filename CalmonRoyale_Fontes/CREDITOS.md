@@ -68,3 +68,5 @@ Etapa 6, fase 3. Colisões e separação de coberturas próprias a partir da geo
 Etapa 6, fase 4. Fase4.py gera carrocerias, interiores simples, rodas e acessórios originais. Física Chaos Vehicles do UE 5.9. Som de escapamento procedural próprio e faíscas do Lyra referenciadas localmente.
 
 Etapa 6, fase 5. Modelos próprios por Fase5.py com materiais PBR da biblioteca local já creditada. Painel montado de capturas do Unreal em Objetos.ps1.
+
+Etapa 6, fase 6. Lobby e perfil em Slate e SaveGame do Unreal. Personagens e roupas do catálogo do projeto, sem download adicional.

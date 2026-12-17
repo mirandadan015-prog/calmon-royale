@@ -40,12 +40,12 @@
 namespace CRAmb {void Iniciar(UWorld*);void Nivel(ULevel*,UWorld*);void Atualizar(UWorld*);void Fim(UWorld*);}
 namespace CRQualidade
 {
-static void Aplicar(UWorld* Mundo)
+static void Aplicar(UWorld* Mundo,int Forcar=-1)
 {
     if(!Mundo || Mundo->GetNetMode()==NM_DedicatedServer)return;
     int32 Preset=FParse::Param(FCommandLine::Get(),TEXT("CRAlto"))?2:1;
     if(UCRPontos::Ativo(Mundo))FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Preset);
-    Preset=FMath::Clamp(Preset,0,3);
+    Preset=FMath::Clamp(Forcar<0?Preset:Forcar,0,3);
     const bool Alto=Preset>=2;
     auto Q=Scalability::GetQualityLevels();
     Q.SetFromSingleQualityLevel(Preset);
@@ -181,6 +181,7 @@ static void Detalhes(ULevel* Nivel, UWorld* Mundo)
 }
 }
 
+void CR6::Nivel(UWorld* W,int Valor){CRQualidade::Aplicar(W,Valor);}
 namespace CRPartida
 {
 static void Entrada(APlayerState* PS, bool bBloquear)
@@ -556,6 +557,13 @@ void UCRFluxoPartidaComponent::Atualizar()
         Preencher();
         for (auto& J:Lista)
             if (J.Estado && J.Estado->IsABot()) CRPartida::PausarIA(J.Estado->GetOwningController(),true);
+        if(UCRPontos::Ativo(GetWorld()))
+        {
+            static const bool Exigir6=!FString(FCommandLine::Get()).Contains(TEXT("-CRRealismo="))||FString(FCommandLine::Get()).Contains(TEXT("E6_F6"))||FString(FCommandLine::Get()).Contains(TEXT("E6_Integrado"));
+            if(Exigir6)for(const auto& J:Lista)if(J.Estado&&!J.Estado->IsABot()&&J.Estado->GetPawn())
+                if(auto* T=J.Estado->GetPawn()->FindComponentByClass<UCRTrajes>();!T||!T->Pronto6)
+                {Limite=GetWorld()->GetTimeSeconds()+Config->TempoSaguao;return;}
+        }
         if (Vivos==Capacidade && Limite && Restante()<=0) IniciarVoo();
         return;
     }

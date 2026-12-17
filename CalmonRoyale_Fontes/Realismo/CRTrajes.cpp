@@ -1,4 +1,7 @@
 #include "CRTrajes.h"
+#include "CRSeis.h"
+#include "Misc/App.h"
+#include "GameFramework/PlayerInput.h"
 #include "Rendering/DrawElements.h"
 #include "CRPontos.h"
 #include "Components/StaticMeshComponent.h"
@@ -218,7 +221,7 @@ UCRTrajes::UCRTrajes()
 void UCRTrajes::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(UCRTrajes,Escolha);DOREPLIFETIME(UCRTrajes,Deitado);
+    DOREPLIFETIME(UCRTrajes,Escolha);DOREPLIFETIME(UCRTrajes,Deitado);DOREPLIFETIME(UCRTrajes,Pronto6);
 }
 void UCRTrajes::BeginPlay()
 {
@@ -370,6 +373,26 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
             }
         }
     }
+    if(UCRPontos::Ativo(GetWorld())&&Carregou)
+    {
+        if(!Perfil6)
+        {
+            Perfil6=Cast<UCRPerfil6>(UGameplayStatics::LoadGameFromSlot(CRModa::Ensaio()?TEXT("CR_PerfilEnsaios6"):TEXT("CR_Perfil6"),0));
+            if(!Perfil6){Perfil6=NewObject<UCRPerfil6>(this);FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Perfil6->Nivel);}
+            if(!CRModa::Ensaio()){FApp::SetVolumeMultiplier(Perfil6->Volume);CR6::Nivel(GetWorld(),Perfil6->Nivel);}
+        }
+        bool Exibir=!CRModa::Ensaio()||FString(FCommandLine::Get()).Contains(TEXT("E6_F6"))||FString(FCommandLine::Get()).Contains(TEXT("E6_Integrado"));
+        if(F==ECRFase::Saguao&&Modelo&&!Chamou6&&Exibir){Chamou6=true;Lobby6(0);}
+        if(MenuAtual==6)
+        {
+            if(F!=ECRFase::Saguao){Fechar();return;}
+            if(Previa)Previa->AddActorWorldRotation(FRotator(0,Dt*(Tela6==1||Tela6==2?26:4),0));
+            if(Previa)Previa->Passageiro(GetWorld()->GetTimeSeconds()*2,0,false,false);
+            if(PC->GetViewTarget()!=Camera&&Camera)PC->SetViewTarget(Camera);
+            return;
+        }
+        if(!CRModa::Ensaio()&&PC->PlayerInput)PC->PlayerInput->SetMouseSensitivity(.07f*Perfil6->Sensibilidade);
+    }
     if((MenuAtual==1&&F!=ECRFase::Saguao)||(MenuAtual==2&&F!=ECRFase::Saguao&&F!=ECRFase::Combate))Fechar();
     if(PC->WasInputKeyJustPressed(EKeys::G)&&F==ECRFase::Saguao)
     {
@@ -394,6 +417,7 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
         }
         bool Ctrl=PC->WasInputKeyJustPressed(EKeys::LeftControl)||PC->WasInputKeyJustPressed(EKeys::C);
         bool Z6=PC->WasInputKeyJustPressed(EKeys::Z),Rapido=PC->IsInputKeyDown(EKeys::LeftShift);
+        if(Perfil6&&Perfil6->Trocar)Swap(Ctrl,Z6);
         if(Ctrl||Z6||Rapido!=Correndo6)
         {
             Correndo6=Rapido;
@@ -475,6 +499,7 @@ public:
     }
 };
 
+#include "CRLobby6.inl"
 void UCRTrajes::Menu(int Modo)
 {
     auto* P=CastChecked<ACharacter>(GetOwner());

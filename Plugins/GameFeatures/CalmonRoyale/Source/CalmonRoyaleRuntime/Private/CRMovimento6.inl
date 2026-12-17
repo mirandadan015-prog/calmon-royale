@@ -35,6 +35,40 @@ static void Cadeia(TArray<FTransform>& Local,const TArray<FTransform>& Comp,int 
     Local[C].SetRotation(((T*Q*QB).Inverse()*Comp[C].GetRotation()).GetNormalized());
 }
 }
+void ACRModelo::Passageiro(float Passo6,float Forca6,bool Sentado6,bool Pagar6)
+{
+    if(!Ativo||!Corpo->GetSkeletalMeshAsset())return;
+    auto* Mesh=Corpo->GetSkeletalMeshAsset();
+    if(Pose->GetSkinnedAsset()!=Mesh)
+    {
+        Pose->SetSkinnedAssetAndUpdate(Mesh);Pose->SetComponentTickEnabled(true);Pose->SetVisibility(true);
+        Corpo->SetVisibility(false);if(!Ativo->CorpoInteiro)Roupa->SetLeaderPoseComponent(Pose,true);
+    }
+    const auto& Ref=Mesh->GetRefSkeleton();
+    auto& Os=Pose->BoneSpaceTransforms;
+    TArray<FTransform> L=Ref.GetRefBonePose(),C;
+    if(Os.Num()!=L.Num())return;
+    auto Id=[&](FName N){return Ref.FindBoneIndex(N);};
+    int Pel=Id(TEXT("pelvis"));if(Pel<0)return;
+    C.SetNumUninitialized(L.Num());
+    auto Montar=[&](){for(int J=0;J<L.Num();J++){int K=Ref.GetParentIndex(J);C[J]=K<0?L[J]:L[J]*C[K];}};
+    Montar();
+    int Pai=Ref.GetParentIndex(Pel);
+    if(Pai>=0)L[Pel].AddToTranslation(C[Pai].InverseTransformVector({0,0,Sentado6?56-C[Pel].GetLocation().Z:sin(Passo6*2)*Forca6*1.7+sin(Passo6*.4)*.8}));
+    Montar();
+    for(int I=0;I<2;I++)
+    {
+        int T=Id(I?TEXT("thigh_r"):TEXT("thigh_l")),J=Id(I?TEXT("calf_r"):TEXT("calf_l")),Pe=Id(I?TEXT("foot_r"):TEXT("foot_l"));
+        int O=Id(I?TEXT("upperarm_r"):TEXT("upperarm_l")),E=Id(I?TEXT("lowerarm_r"):TEXT("lowerarm_l")),M=Id(I?TEXT("hand_r"):TEXT("hand_l"));
+        if(FMath::Min(FMath::Min3(T,J,Pe),FMath::Min3(O,E,M))<0)continue;
+        double S=C[O].GetLocation().X>0?1.:-1.,A=S*sin(Passo6)*Forca6;
+        CRMover::Cadeia(L,C,T,J,Pe,FVector(S*14,Sentado6?39:A*33,12+FMath::Max(0.,cos(Passo6)*S)*14*Forca6),FVector(.08*S,1,0));
+        FVector Mao=C[O].GetLocation()+FVector(6*S,Sentado6?31.:Pagar6&&I?52.:9.-A*26,Sentado6?-32.:Pagar6&&I?-17.+sin(Passo6)*5.:-55.+12*Forca6);
+        CRMover::Cadeia(L,C,O,E,M,Mao,FVector(.48*S,-.6,-1));
+    }
+    for(int I=0;I<L.Num();I++)Os[I]=L[I];
+    Pose->MarkRefreshTransformDirty();
+}
 void ACRModelo::Mover(float Dt)
 {
     ACharacter* P=Guia?Cast<ACharacter>(Guia->GetOwner()):nullptr;

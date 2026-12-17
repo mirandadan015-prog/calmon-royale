@@ -1,3 +1,24 @@
+if(Rotulo.StartsWith(TEXT("E6_F6")))
+{
+    auto* Moda6=P->FindComponentByClass<UCRTrajes>();
+    if(!Moda6||!Moda6->Perfil6||F->Lista.Num()<30)return true;
+    if(!Passo){if(Moda6->MenuAtual!=6||!Moda6->Previa)return true;Anterior=Agora;Passo++;return true;}
+    if(Desde<1.14)return true;
+    if(Passo==1){Foto(TEXT("Lobby"));Moda6->Lobby6(1);Moda6->Destaque=4;Moda6->Lobby6(1);}
+    if(Passo==2){Foto(TEXT("Personagens"));Moda6->Lobby6(3);Moda6->Campo6->SetText(FText::FromString(TEXT("Calmon_06")));}
+    if(Passo==3){Foto(TEXT("Nome"));if(CR6::NomeOk(TEXT("Q"))||CR6::NomeOk(TEXT("porra"))||!CR6::NomeOk(TEXT("Calmon_06")))return Fim(false,TEXT("Filtro"));
+        Moda6->Perfil6->Nome=TEXT("Calmon_06");Moda6->Salvar6();Moda6->Lobby6(4);}
+    if(Passo==4){Foto(TEXT("Config"));Moda6->Lobby6(2);}
+    if(Passo==5){Foto(TEXT("Roupas"));Moda6->Lobby6(5);}
+    if(Passo==6){Foto(TEXT("Perfil"));Moda6->Jogar6();}
+    if(Passo==7)
+    {
+        auto* Lido6=Cast<UCRPerfil6>(UGameplayStatics::LoadGameFromSlot(TEXT("CR_PerfilEnsaios6"),0));
+        UE_LOG(LogTemp,Display,TEXT("E6 lobby perfil=%d id=%d nome=%d entrada=%d resolucao=%d"),!!Lido6,Moda6->Escolha,PC->PlayerState->GetPlayerName()==TEXT("Calmon_06"),Moda6->Pronto6,View->GetSizeXY().Y);
+        return Fim(Lido6&&Lido6->Nome==TEXT("Calmon_06")&&PC->PlayerState->GetPlayerName()==Lido6->Nome&&Moda6->Escolha==4&&Moda6->Pronto6&&View->GetSizeXY().Y==AlturaHUD,TEXT("Lobby e perfil"));
+    }
+    ++Passo;return true;
+}
 if(Rotulo==TEXT("E6_F5"))
 {
     if(F->Lista.Num()!=30||!F->Limite)return true;

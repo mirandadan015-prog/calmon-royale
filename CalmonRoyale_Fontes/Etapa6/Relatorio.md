@@ -29,3 +29,9 @@ F4 falhou na primeira saída com 0,73 m. Repetição aprovada após o ajuste da 
 26 modelos gerados. A cesta ganhou aro e rede, o parquinho ganhou brinquedos e os objetos receberam materiais e detalhes próprios. O bairro usa oito representações distantes coloridas, com a geometria próxima preservada. O teste registrou 939 quintais em espaços disponíveis, 47 lixeiras e 24 bicicletas adicionais. Alguns objetos mantêm a silhueta antiga e a modelagem continua estilizada.
 
 O aviso de mobilidade estática exigiu desregistrar e registrar de novo os componentes ao trocar suas malhas. F5 repetido após separar a vitrine da câmera. As 34 imagens finais passaram por verificação de renderização e inspeção do painel. Antes e depois mostram amostras isoladas da geometria, inclusive peças antigas sem as substituições de material da cidade. O painel é o único print desta fase que entra no Git.
+
+## Fase 6 • lobby, identidade e preferências
+
+Lobby Solo antes da partida, seis personagens, guarda-roupa ligado à escolha do G, prévia 3D na praça, edição do nome de 3 a 16 caracteres, filtro simples e perfil local. Configurações de qualidade, sensibilidade, volume do jogo e troca das teclas de agachar e deitar. A contagem normal aguarda Jogar. Ajustei o contraste das opções e a altura da prévia para o calçamento. A tela inicial pode mostrar o personagem com menos detalhe enquanto as texturas são carregadas.
+
+F6 repetido em 1280 × 720, 1920 × 1080 e 2560 × 1440. Nome Calmon_06 e personagem 4 confirmados, perfil salvo e lido em slot separado, filtro e entrada aprovados. Foram exercitadas as seis páginas, sem aferir volume nem testar cada valor de sensibilidade.
