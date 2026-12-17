@@ -38,12 +38,17 @@ public:
     UPROPERTY(Transient) TObjectPtr<UCRConfigPartida> Config;
     UPROPERTY(Transient) TObjectPtr<class UBehaviorTree> Arvore;
     void IniciarBot(class AAIController* IA);
+    UPROPERTY(ReplicatedUsing=Construir6) bool Treino6=false;
     int32 AcertosBots=0;
     UFUNCTION() void MedirDano(class ULyraHealthComponent* Vida,float Antes,float Depois,AActor* Autor);
     int32 Posicao(const APlayerState* Estado) const;
     float Restante() const;
 private:
     UPROPERTY(Transient) TObjectPtr<class ACRAviao> Aeronave;
+    UPROPERTY(Transient) TObjectPtr<class UStaticMeshComponent> Patio6;
+    UFUNCTION() void Construir6();
+    void Treinar6(bool Iniciar);
+    void Praticar6();
     void IniciarVoo();
     int32 TurnoBots=0;
     void DosarBots();

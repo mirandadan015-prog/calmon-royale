@@ -35,3 +35,9 @@ O aviso de mobilidade estática exigiu desregistrar e registrar de novo os compo
 Lobby Solo antes da partida, seis personagens, guarda-roupa ligado à escolha do G, prévia 3D na praça, edição do nome de 3 a 16 caracteres, filtro simples e perfil local. Configurações de qualidade, sensibilidade, volume do jogo e troca das teclas de agachar e deitar. A contagem normal aguarda Jogar. Ajustei o contraste das opções e a altura da prévia para o calçamento. A tela inicial pode mostrar o personagem com menos detalhe enquanto as texturas são carregadas.
 
 F6 repetido em 1280 × 720, 1920 × 1080 e 2560 × 1440. Nome Calmon_06 e personagem 4 confirmados, perfil salvo e lido em slot separado, filtro e entrada aprovados. Foram exercitadas as seis páginas, sem aferir volume nem testar cada valor de sensibilidade.
+
+## Fase 7 • pátio de aquecimento
+
+Pátio cercado a leste da área jogável, com contagem de 36 s, alvos, três armas, munição reposta pelo servidor, proteção contra dano e gestos pelo J. A visão do pátio substitui o minimapa fora da cidade. O M continua disponível. Os bots se deslocam em torno de posições de treino e usam as habilidades de tiro do Lyra. Ao embarcar, o sistema remove a proteção e o inventário de treino.
+
+F7 aprovado duas vezes. Após o ajuste da movimentação, 14 tiros do jogador e 98 dos bots registrados pela reposição de munição, 30 com vida cheia e inventário do jogador limpo no avião. Não houve verificação individual de todos os gestos no pátio.

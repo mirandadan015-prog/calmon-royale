@@ -230,6 +230,7 @@ void UCRFluxoPartidaComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProper
     DOREPLIFETIME(UCRFluxoPartidaComponent,Loot);
     DOREPLIFETIME(UCRFluxoPartidaComponent,Vivos);
     DOREPLIFETIME(UCRFluxoPartidaComponent,Limite);
+    DOREPLIFETIME(UCRFluxoPartidaComponent,Treino6);
     DOREPLIFETIME(UCRFluxoPartidaComponent,Lista);
 }
 
@@ -506,7 +507,7 @@ void UCRFluxoPartidaComponent::AtualizarPainel()
     }
     if (Painel) Painel->Atualizar(*this);
     const auto* V=PC->GetPawn()?PC->GetPawn()->FindComponentByClass<UCRVooComponent>():nullptr;
-    bool bLivre=(!Painel||!Painel->Aberto)&&V && V->Estado==ECRVoo::Solo && Fase!=ECRFase::Fim && Fase!=ECRFase::Saguao;
+    bool bLivre=(!Painel||!Painel->Aberto)&&(Treino6||(V && V->Estado==ECRVoo::Solo && Fase!=ECRFase::Fim && Fase!=ECRFase::Saguao));
     APlayerState* Bloquear=(!bLivre || Posicao(PC->PlayerState)!=0)?PC->PlayerState.Get():nullptr;
     if (LocalBloqueado.Get()!=Bloquear)
     {
@@ -564,6 +565,14 @@ void UCRFluxoPartidaComponent::Atualizar()
                 if(auto* T=J.Estado->GetPawn()->FindComponentByClass<UCRTrajes>();!T||!T->Pronto6)
                 {Limite=GetWorld()->GetTimeSeconds()+Config->TempoSaguao;return;}
         }
+        const FString Args6(FCommandLine::Get());
+        if(UCRPontos::Ativo(GetWorld())&&Vivos==Capacidade&&Limite&&
+            (!Args6.Contains(TEXT("-CRRealismo="))||Args6.Contains(TEXT("E6_F7"))||Args6.Contains(TEXT("E6_Integrado"))))
+        {
+            if(!Treino6)Treinar6(true);
+            if(Restante()>0){Praticar6();return;}
+            Treinar6(false);
+        }
         if (Vivos==Capacidade && Limite && Restante()<=0) IniciarVoo();
         return;
     }
@@ -574,6 +583,7 @@ void UCRFluxoPartidaComponent::Atualizar()
     if (Fase==ECRFase::Aviao || Fase==ECRFase::Queda) AcompanharVoo();
 }
 
+#include "CRPatio6.inl"
 void UCRFluxoPartidaComponent::IniciarVoo()
 {
     Aeronave=GetWorld()->SpawnActor<ACRAviao>();

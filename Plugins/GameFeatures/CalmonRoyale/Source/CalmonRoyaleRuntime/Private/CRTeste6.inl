@@ -1,3 +1,43 @@
+if(Rotulo==TEXT("E6_F7")||(Rotulo==TEXT("E6_Integrado")&&Etapa6<5))
+{
+    if(F->Lista.Num()!=30||!B||!H)return true;
+    if(Etapa6==0&&Rotulo==TEXT("E6_Integrado"))
+    {
+        auto* Moda6=P->FindComponentByClass<UCRTrajes>();
+        if(!Moda6||!Moda6->Perfil6||Moda6->MenuAtual!=6||!Moda6->Previa)return true;
+        Moda6->Destaque=2;Moda6->Perfil6->Nome=TEXT("Calmon_06");Moda6->Jogar6();Etapa6=1;return true;
+    }
+    if(Etapa6<2)
+    {
+        if(!F->Treino6||F->Restante()>32)return true;
+        if(B->Armas()<1||!Cast<ACharacter>(P)->GetCharacterMovement()->IsMovingOnGround())return Fim(false,TEXT("Entrada patio"));
+        Foto(TEXT("Espera"));Etapa6=2;return true;
+    }
+    if(Etapa6==2&&Desde>1)
+    {
+        CR6::Gatilho(PC->PlayerState,true);Etapa6=3;Anterior=Agora;return true;
+    }
+    if(Etapa6==3&&Desde>.52)
+    {
+        Foto(TEXT("Tiro"));Etapa6=4;return true;
+    }
+    if(Etapa6==4&&Desde>1.55)
+    {
+        CR6::Gatilho(PC->PlayerState,false);
+        int Alvos6=0,Robos6=0;
+        for(auto& J6:F->Lista)if(J6.Estado&&J6.Estado->GetPawn())
+        {
+            if(auto* HP6=J6.Estado->GetPawn()->FindComponentByClass<ULyraHealthComponent>();HP6&&HP6->GetHealth()==HP6->GetMaxHealth())++Alvos6;
+            if(auto* Ctrl6=J6.Estado->GetOwningController();Ctrl6&&J6.Estado->IsABot())
+                if(auto* Bb6=Ctrl6->FindComponentByClass<UCRBolsaComponent>())Robos6+=Bb6->Disparos6;
+        }
+        UE_LOG(LogTemp,Display,TEXT("E6 treino tiros=%d bots=%d ilesos=%d armas=%d"),B->Disparos6,Robos6,Alvos6,B->Armas());
+        if(Alvos6!=30||!B->Disparos6||!Robos6)return Fim(false,TEXT("Tiro sem dano"));
+        Etapa6=5;
+    }
+    if(Etapa6==5&&Rotulo==TEXT("E6_F7")&&F->Fase==ECRFase::Aviao)return Fim(!F->Treino6&&!B->Armas(),TEXT("Embarque apos treino"));
+    return true;
+}
 if(Rotulo.StartsWith(TEXT("E6_F6")))
 {
     auto* Moda6=P->FindComponentByClass<UCRTrajes>();

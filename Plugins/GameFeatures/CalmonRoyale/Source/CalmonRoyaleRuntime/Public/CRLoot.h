@@ -95,6 +95,8 @@ public:
     ACRCaixa* Esvaziar(bool bCaixa);
     int32 Armas() const;
     void Preparar();
+    int Disparos6=0;
+    void Repor6();
     double BuscaAte=0,ProximoMovimento=0;
     bool bFugindo=false,Isolado=false;
     int32 Coletas=0,IdasZona=0,AlvosVisiveis=0;

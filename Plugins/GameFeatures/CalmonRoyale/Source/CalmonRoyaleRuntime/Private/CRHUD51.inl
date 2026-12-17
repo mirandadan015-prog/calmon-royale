@@ -247,7 +247,7 @@ struct FCRVisor51
             OcultouMira=PosPartida;
         }
         const TCHAR* Nomes[]={TEXT("Saguão"),TEXT("Avião da Feira"),TEXT("Queda"),TEXT("Combate"),TEXT("Combate")};
-        Fase=Nomes[int32(F.Fase)];
+        Fase=F.Treino6?TEXT("Treino"):Nomes[int32(F.Fase)];
         if(F.Fase==ECRFase::Aviao&&PC->GetPawn())
             if(auto* Voo=PC->GetPawn()->FindComponentByClass<UCRVooComponent>();Voo&&Voo->Estado!=ECRVoo::Bordo)Fase=TEXT("Queda");
         Vivos=FString::Printf(TEXT("%d %s"),F.Vivos,F.Vivos==1?TEXT("vivo"):TEXT("vivos"));
@@ -318,9 +318,11 @@ struct FCRVisor51
             A.Letra(Acao,Esq+111,T,12,Neve,0,0,Largo-111);
             T+=28;
         };
-        if(Sala)Atalho(Ico::Colete,TEXT("[G]"),TEXT("Guarda-Roupa"));
+        if(F.Treino6)Atalho(Ico::Colete,TEXT("∞"),TEXT("Sem dano"));
+        else if(Sala)Atalho(Ico::Colete,TEXT("[G]"),TEXT("Guarda-Roupa"));
         else Atalho(Ico::Chave,TEXT("[E]"),TEXT("Pegar ou abrir"));
-        Atalho(Ico::Kit,TEXT("[H]"),FString::Printf(TEXT("Kit x%d"),Kits));
+        if(F.Treino6)Atalho(Ico::Kit,TEXT("1–3"),TEXT("Armas"));
+        else Atalho(Ico::Kit,TEXT("[H]"),FString::Printf(TEXT("Kit x%d"),Kits));
         Atalho(Ico::Mao,TEXT("[J]"),TEXT("Gestos"));
         A.Traco({{Esq+19,T-1},{R,T-1}},A.Cinza,1.6);
         if(!Tempo.IsEmpty()){A.Letra(Tempo,R,T+16,12,Neve,1);T+=26;}

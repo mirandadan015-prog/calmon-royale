@@ -70,3 +70,5 @@ Etapa 6, fase 4. Fase4.py gera carrocerias, interiores simples, rodas e acessór
 Etapa 6, fase 5. Modelos próprios por Fase5.py com materiais PBR da biblioteca local já creditada. Painel montado de capturas do Unreal em Objetos.ps1.
 
 Etapa 6, fase 6. Lobby e perfil em Slate e SaveGame do Unreal. Personagens e roupas do catálogo do projeto, sem download adicional.
+
+Etapa 6, fase 7. Fase7.py cria o pátio, as bandeirolas e os alvos. Equipamentos referenciados do próprio Lyra.

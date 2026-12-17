@@ -346,6 +346,23 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
     if(!PC || !PC->IsLocalController())
     {
         if(MenuAtual)Fechar();
+        if(P->HasAuthority()&&P->GetController()&&GetWorld()->GetGameState())
+        {
+            auto* Fluxo6=GetWorld()->GetGameState()->FindComponentByClass<UCRFluxoPartidaComponent>();
+            if(Fluxo6&&Fluxo6->Treino6)
+            {
+                SetComponentTickInterval(0.f);
+                int I=Fluxo6->Lista.IndexOfByPredicate([P](const FCRParticipante& J){return J.Estado==P->GetPlayerState();});
+                if(I!=INDEX_NONE)
+                {
+                    double T=36.-Fluxo6->Restante();
+                    FVector Onde(110400-530+(I/10)*522+218*sin(T+I),400+(I%10-4.5)*302+112*cos(T*2+I),507);
+                    FVector D=Onde-P->GetActorLocation();
+                    P->AddMovementInput(D.GetSafeNormal2D(),FMath::Min(.58,D.Size2D()/224.),true);
+                }
+                return;
+            }
+        }
         SetComponentTickInterval(.45f);return;
     }
     if(PrimaryComponentTick.TickInterval>0.f)SetComponentTickInterval(0.f);

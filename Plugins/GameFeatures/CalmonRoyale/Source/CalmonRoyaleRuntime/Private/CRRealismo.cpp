@@ -135,6 +135,7 @@ struct FEnsaio
     int Repeticoes=0;
     TWeakObjectPtr<ACRVeiculo> VeicTeste,BikeTeste;
     TWeakObjectPtr<UStaticMeshComponent> Vitrine6;
+    int Etapa6=0;
     FVector BaseCar=FVector::ZeroVector;
     CRPoses::FSerie Serie;
     double T0=0, Inicio=0, Anterior=0;

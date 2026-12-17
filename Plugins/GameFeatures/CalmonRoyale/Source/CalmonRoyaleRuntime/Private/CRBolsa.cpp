@@ -157,6 +157,18 @@ int32 UCRBolsaComponent::Armas() const
     return N;
 }
 
+void UCRBolsaComponent::Repor6()
+{
+    if(auto* Barra6=CRBolsa::Barra(GetOwner()))
+    {
+        auto Slots6=Barra6->GetSlots();int Id6=Barra6->GetActiveSlotIndex();
+        if(!Slots6.IsValidIndex(Id6)||!Slots6[Id6])return;
+        const int Limite6=Cast<APlayerController>(GetOwner())?(Id6==0?12:Id6==1?8:30):30;
+        int Falta6=Limite6-CRBolsa::Valor(Slots6[Id6],false);
+        if(Falta6>0){Disparos6+=Falta6;CRBolsa::Valor(Slots6[Id6],false,Limite6);}
+        CRBolsa::Valor(Slots6[Id6],true,120);
+    }
+}
 bool UCRBolsaComponent::Guardar(FCRItem Item)
 {
     AController* C=CastChecked<AController>(GetOwner());

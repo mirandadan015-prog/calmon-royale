@@ -156,6 +156,12 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
         ++Layer;Write(Ponto,C);
     };
     auto* V=P->FindComponentByClass<UCRVooComponent>();
+    if(Partida->Treino6&&!Aberto)
+    {
+        Txt(TEXT("PÁTIO DE MIGUEL CALMON"),D(W*.103,H*.108),14,Amarelo,true);
+        Txt(TEXT("Munição ilimitada"),D(W*.103,H*.147),12,Branco,true);
+        return Layer+1;
+    }
     const bool Voo=V&&V->Estado!=ECRVoo::Solo;
     const bool Bordo=Voo && V->Estado==ECRVoo::Bordo;
     auto* Z=Partida->Zona.Get();
