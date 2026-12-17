@@ -66,3 +66,5 @@ Etapa 6, fase 2. Animação e mecânica de voo próprias sobre o velame original
 Etapa 6, fase 3. Colisões e separação de coberturas próprias a partir da geometria local de Miguel Calmon.
 
 Etapa 6, fase 4. Fase4.py gera carrocerias, interiores simples, rodas e acessórios originais. Física Chaos Vehicles do UE 5.9. Som de escapamento procedural próprio e faíscas do Lyra referenciadas localmente.
+
+Etapa 6, fase 5. Modelos próprios por Fase5.py com materiais PBR da biblioteca local já creditada. Painel montado de capturas do Unreal em Objetos.ps1.

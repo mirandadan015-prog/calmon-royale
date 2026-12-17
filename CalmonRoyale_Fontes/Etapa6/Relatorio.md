@@ -23,3 +23,9 @@ Teste F3 com 30 participantes aprovado. Contato bloqueante em amostras de Carro,
 Frota de 36 veículos com dois carros populares, uma picape e mototáxi. F entra e sai, WASD dirige e Espaço freia. Quatro vagas no carro, duas na moto. Marcador de proximidade no minimapa. O servidor controla assentos, direção, dano por disparos e destruição. Usei Chaos Vehicles com apoio por força e amortecimento para chassis rígidos e estabilização da moto. Combustível opcional omitido.
 
 F4 falhou na primeira saída com 0,73 m. Repetição aprovada após o ajuste da suspensão. Em 3,2 s o carro avançou 7,11 m e a moto, 47,53 m. Houve saída dos dois veículos e destruição por dano injetado. O primeiro carro estava em direção à moto estacionada. A explosão é curta e o clarão predomina na captura. Teste sem áudio, sem ocupação simultânea de todos os bancos e sem validar todos os trajetos.
+
+## Fase 5 • mobiliário, vegetação e fachadas
+
+26 modelos gerados. A cesta ganhou aro e rede, o parquinho ganhou brinquedos e os objetos receberam materiais e detalhes próprios. O bairro usa oito representações distantes coloridas, com a geometria próxima preservada. O teste registrou 939 quintais em espaços disponíveis, 47 lixeiras e 24 bicicletas adicionais. Alguns objetos mantêm a silhueta antiga e a modelagem continua estilizada.
+
+O aviso de mobilidade estática exigiu desregistrar e registrar de novo os componentes ao trocar suas malhas. F5 repetido após separar a vitrine da câmera. As 34 imagens finais passaram por verificação de renderização e inspeção do painel. Antes e depois mostram amostras isoladas da geometria, inclusive peças antigas sem as substituições de material da cidade. O painel é o único print desta fase que entra no Git.

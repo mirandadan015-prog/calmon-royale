@@ -1,3 +1,50 @@
+if(Rotulo==TEXT("E6_F5"))
+{
+    if(F->Lista.Num()!=30||!F->Limite)return true;
+    static const TCHAR* Novos[]={TEXT("Quadra"),TEXT("Parque"),TEXT("Mandacaru"),TEXT("XiqueXique"),TEXT("Cerca"),TEXT("Carro"),TEXT("Moto"),TEXT("Bicicleta"),TEXT("Banco"),TEXT("Poste"),TEXT("Placa"),TEXT("Lixeira"),TEXT("Torre"),TEXT("Cisterna"),TEXT("Feira"),TEXT("Bairro0"),TEXT("Quintal")};
+    static const TCHAR* Anteriores[]={TEXT("/CalmonRoyale/Pontos/SM_H521_Quadra.SM_H521_Quadra"),TEXT("/CalmonRoyale/Pontos/SM_H86_Redonda.SM_H86_Redonda"),TEXT("/CalmonRoyale/Pontos/SM_H4_Mandacaru.SM_H4_Mandacaru"),TEXT("/CalmonRoyale/Pontos/SM_H4_XiqueXique.SM_H4_XiqueXique"),TEXT("/CalmonRoyale/Pontos/SM_MC_Cerca.SM_MC_Cerca"),TEXT("/CalmonRoyale/Kit/SM_CR_Carro.SM_CR_Carro"),TEXT("/CalmonRoyale/Kit/SM_CR_Moto.SM_CR_Moto"),TEXT("/CalmonRoyale/Kit/SM_CR_Bicicleta.SM_CR_Bicicleta"),TEXT("/CalmonRoyale/Kit/SM_CR_Banco.SM_CR_Banco"),TEXT("/CalmonRoyale/Pontos/SM_H521_Poste.SM_H521_Poste"),TEXT("/CalmonRoyale/Pontos/SM_H521_Placa.SM_H521_Placa"),TEXT("/CalmonRoyale/Pontos/SM_H86_Redonda.SM_H86_Redonda"),TEXT("/CalmonRoyale/Pontos/SM_H521_Torre.SM_H521_Torre"),TEXT("/CalmonRoyale/Pontos/SM_H521_Cisterna.SM_H521_Cisterna"),TEXT("/CalmonRoyale/Pontos/SM_H521_Feira.SM_H521_Feira"),TEXT("/CalmonRoyale/Pontos/SM_H522_HlodBaixo.SM_H522_HlodBaixo"),TEXT("/CalmonRoyale/Pontos/SM_H3_Casa0.SM_H3_Casa0")};
+    static const FVector Centros[]={{0,11.6,2.6},{7,-13,1.56},{0,0,1.31},{0,0,0.84},{0,0,0.8},{0,0,0.84},{0,0,0.73},{0,0,0.54},{0,0,0.57},{0,0,4.67},{0,0,1.56},{22.25,4.05,0.69},{0,0,9},{0,0,1.3},{5,9,1.67},{0,0,2},{0,-5,1.6}};
+    static const float Lente[]={5.1,14,5.6,3.4,7.4,6.6,4.7,3.46,3.65,12.6,5.52,2.8,33,8.8,8.2,17,13};
+    int Numero6=Passo/4;bool Depois=(Passo%4)>1;
+    if(Numero6>=UE_ARRAY_COUNT(Novos))return Desde>1?Fim(true,TEXT("Antes e depois dos objetos")):true;
+    if(!Olho.IsValid())
+    {
+        F->Limite+=290;Olho=W->SpawnActor<ACameraActor>();PC->SetViewTarget(Olho.Get());
+        Olho->GetCameraComponent()->SetFieldOfView(64);Olho->GetCameraComponent()->bConstrainAspectRatio=false;
+        auto* Mostruario6=W->SpawnActor<AActor>();
+        auto* Amostra=NewObject<UStaticMeshComponent>(Mostruario6,TEXT("Vitrine6"));
+        Mostruario6->SetRootComponent(Amostra);Mostruario6->AddInstanceComponent(Amostra);
+        Amostra->SetMobility(EComponentMobility::Movable);Amostra->SetVisibility(true);Amostra->SetHiddenInGame(false);
+        Vitrine6=Amostra;
+        Amostra->SetCollisionEnabled(ECollisionEnabled::NoCollision);Amostra->SetCanEverAffectNavigation(false);
+        Amostra->RegisterComponent();
+    }
+    auto* Amostra6=Vitrine6.Get();
+    if(!Amostra6)return Fim(false,TEXT("Amostra"));
+    if((Passo%2)==0)
+    {
+        auto* M6=Depois?CR6::Malha(5,Novos[Numero6]):LoadObject<UStaticMesh>(nullptr,Anteriores[Numero6]);
+        if(!M6)return Fim(false,Novos[Numero6]);
+        FVector Meio6(79100,-19500,0);
+        FVector O6=Centros[Numero6];FVector Foco6=Meio6+FVector(0,0,O6.Z*100);
+        if(Depois&&(Numero6==1||Numero6==11||Numero6==16)){O6.X=0;O6.Y=0;}
+        Amostra6->SetStaticMesh(M6);Amostra6->SetWorldLocation(Foco6-O6*100);
+        if(Amostra6->GetStaticMesh()!=M6||!Amostra6->IsVisible())return Fim(false,TEXT("Mostruario"));
+        double Az6=Numero6==0?-68.:Numero6==16?-76.:Numero6==5||Numero6==6?31.:67.;
+        FVector Cam6=Foco6+FRotator(Numero6==1?24:9,Az6,0).Vector()*Lente[Numero6]*100.;
+        Olho->SetActorLocationAndRotation(Cam6,(Foco6-Cam6).Rotation());
+        ++Passo;Anterior=Agora;return true;
+    }
+    if(Desde>1.38)
+    {
+        if(!Amostra6->WasRecentlyRendered(.5f))return Fim(false,Novos[Numero6]);
+        FString N6=FString::Printf(TEXT("%02d_%s"),Numero6,Depois?TEXT("Depois"):TEXT("Antes"));
+        FString Arquivo=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("CalmonRoyale_Fontes/Prints")/(Rotulo+TEXT("_")+N6+TEXT(".png")));
+        FScreenshotRequest::RequestScreenshot(Arquivo,false,false,false,FIntRect(),true);
+        ++Passo;Anterior=Agora;
+    }
+    return true;
+}
 if(Rotulo==TEXT("E6_F4"))
 {
     if(F->Lista.Num()!=30||!F->Limite)return true;

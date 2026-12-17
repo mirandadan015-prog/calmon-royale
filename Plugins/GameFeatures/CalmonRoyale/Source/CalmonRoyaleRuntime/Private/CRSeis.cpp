@@ -53,11 +53,72 @@ static FString Chave(UStaticMesh* M)
     GetNameSafe(M).Split(TEXT("_"),nullptr,&K,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
     return K;
 }
+static Lote* Grupo6(ACRBairro* B,UStaticMesh* M,const TArray<FTransform>& Lista,int Max,int Min=0,bool Col=false)
+{
+    if(!M||!Lista.Num())return nullptr;
+    auto* G=NewObject<Lote>(B);B->AddInstanceComponent(G);G->SetStaticMesh(M);G->SetCastShadow(!Min);
+    G->SetCollisionProfileName(Col?TEXT("BlockAll"):TEXT("NoCollision"));G->SetCanEverAffectNavigation(false);
+    G->SetGenerateOverlapEvents(false);G->InstanceMinDrawDistance=Min;G->SetCullDistances(Max*85/100,Max);
+    G->AddInstances(Lista,false,true,false);G->RegisterComponent();return G;
+}
+static void Objetos(ACRBairro* B,TArrayView<Lote*> Grupos)
+{
+    UWorld* W=B->GetWorld();
+    const TSet<FString> Trocar={TEXT("Carro"),TEXT("Moto"),TEXT("Bicicleta"),TEXT("Mandacaru"),TEXT("XiqueXique"),TEXT("Cerca"),TEXT("Arame"),TEXT("Banco"),TEXT("Poste"),TEXT("Placa"),TEXT("Quadra"),TEXT("Torre"),TEXT("Cisterna"),TEXT("Feira")};
+    int32 Qual=1;FParse::Value(FCommandLine::Get(),TEXT("CRNivel="),Qual);Qual=FMath::Clamp(Qual,0,3);
+    TArray<FTransform> Jardins,Bikes,Lixeiras,Parque;
+    int N=0;
+    for(auto* C:Grupos)
+    {
+        FString K=Chave(C->GetStaticMesh());
+        if(Trocar.Contains(K))
+        {
+            if(UStaticMesh* M=Malha(5,K))
+            {
+                C->UnregisterComponent();C->SetStaticMesh(M);C->EmptyOverrideMaterials();C->RegisterComponent();
+                if(K!=TEXT("Carro")&&K!=TEXT("Moto"))C->SetCollisionProfileName(TEXT("BlockAll"));
+                if(K==TEXT("Mandacaru")||K==TEXT("XiqueXique"))C->SetCullDistances(9700+Qual*2900,13600+Qual*4000);
+                if(K==TEXT("Carro")||K==TEXT("Moto"))C->SetCullDistances(9800+Qual*3200,14300+Qual*3900);
+            }
+        }
+        if(K==TEXT("HlodBaixo")||K==TEXT("HlodAlto")){C->SetHiddenInGame(true);continue;}
+        if(K==TEXT("Redonda"))
+        {
+            FTransform T;if(C->GetInstanceTransform(0,T,true))Parque.Add(FTransform(FVector(700,-1300,0))*T);
+        }
+        if(K==TEXT("Banco")||K==TEXT("Placa"))
+        {
+            for(int I=0;I<C->GetInstanceCount();++I)
+            {
+                FTransform T;if(!C->GetInstanceTransform(I,T,true))continue;
+                if(I%2==0)Lixeiras.Add(FTransform(FVector(134,10,0))*T);
+                if(I%4==1)Bikes.Add(FTransform(FVector(-121,41,0))*T);
+            }
+        }
+        if(!K.StartsWith(TEXT("Casa"))||K.Len()!=5)continue;
+        TArray<FTransform> Longe;
+        for(int I=0;I<C->GetInstanceCount();++I)
+        {
+            FTransform T;if(!C->GetInstanceTransform(I,T,true))continue;
+            Longe.Add(T);
+            if((N++%3)!=0)continue;
+            auto Quintal=FTransform(FVector(0,-709,0))*T;
+            auto Pt=Quintal.GetLocation()+FVector(0,0,155);
+            if(!W->OverlapBlockingTestByChannel(Pt,Quintal.GetRotation(),ECC_Pawn,FCollisionShape::MakeBox(FVector(305,175,128))))Jardins.Add(Quintal);
+        }
+        Grupo6(B,Malha(5,TEXT("Bairro")+K.Right(1)),Longe,140000,Qual==0?10600:Qual==1?14700:Qual==2?19300:24000);
+    }
+    Grupo6(B,Malha(5,TEXT("Quintal")),Jardins,19500,0,true);
+    Grupo6(B,Malha(5,TEXT("Lixeira")),Lixeiras,10100,0,true);
+    Grupo6(B,Malha(5,TEXT("Bicicleta")),Bikes,13400,0,true);
+    Grupo6(B,Malha(5,TEXT("Parque")),Parque,17100,0,true);
+    UE_LOG(LogTemp,Display,TEXT("E6 bairro=%d quintais=%d bicicletas=%d lixeiras=%d"),B->Indice,Jardins.Num(),Bikes.Num(),Lixeiras.Num());
+}
 static void Cobrir(ACRBairro* B,Lote* C,FString K)
 {
     if(K!=TEXT("Praca")&&K!=TEXT("Redonda")&&K!=TEXT("Rodoviaria"))return;
-    auto* Base=Malha(3,K);if(!Base)return;
-    C->SetStaticMesh(Base);C->EmptyOverrideMaterials();
+    auto* Base=Malha(K==TEXT("Redonda")?5:3,K);if(!Base)return;
+    C->UnregisterComponent();C->SetStaticMesh(Base);C->EmptyOverrideMaterials();C->RegisterComponent();
     FTransform Tr;if(!C->GetInstanceTransform(0,Tr,true))return;
     auto Teto=[&](int N,double X,double Y,double RX,double RY,double H)
     {
@@ -98,6 +159,7 @@ void Montar(UWorld* W)
     {
         ACRBairro* B=*It;
         TInlineComponentArray<Lote*> Grupos(B);
+        Objetos(B,Grupos);
         TArray<FTransform> Formas;
         for(auto* C:Grupos)
         {
@@ -137,7 +199,7 @@ void Montar(UWorld* W)
                         FVector X=FRotator(0,N*60+10,0).Vector()*2330;
                         Caixa(X+FVector(0,0,220),{20,20,440});Caixa(X+FVector(-70,0,58),{63,63,116});
                     }
-                    Caixa({700,-1300,88},{177,182,142});Caixa({501,-1300,51},{180,82,91});
+                    // O brinquedo atualizado possui colisão própria.
                     Caixa({0,0,367},{659,659,39});Caixa({-600,500,318},{475,475,32});Caixa({0,-800,318},{479,479,32});
                 }
                 if(K==TEXT("Quadra"))for(double X:{-800.,800.})Caixa({X,0,144},{14,2400,288});
