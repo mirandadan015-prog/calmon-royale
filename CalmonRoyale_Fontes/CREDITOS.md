@@ -62,3 +62,5 @@ Etapa 5.2 • Parte B. Ruas, nomes, áreas de água e posições de referência 
 Etapa 6, fase 1. Camada de movimento e IK próprios sobre os personagens fornecidos e o esqueleto, as animações e os equipamentos do Lyra já instalados. Não incluí assets do Lyra na cópia de publicação.
 
 Etapa 6, fase 2. Animação e mecânica de voo próprias sobre o velame original do Calmon Royale.
+
+Etapa 6, fase 3. Colisões e separação de coberturas próprias a partir da geometria local de Miguel Calmon.

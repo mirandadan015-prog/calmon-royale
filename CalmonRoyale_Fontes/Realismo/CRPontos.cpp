@@ -228,7 +228,7 @@ bool Acabamento(UWorld* W)
 static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& Novas)
 {
     FString Txt;TSharedPtr<FJsonObject> J;
-    if(!FFileHelper::LoadFileToString(Txt,*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("Layout%d.json"),Fase)))||
+    if(!FFileHelper::LoadFileToString(Txt,*(FPaths::ProjectDir()/(Fase>=600?TEXT("CalmonRoyale_Fontes/Etapa6"):Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("Layout%d.json"),Fase)))||
         !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Txt),J))return false;
     auto* D=UCRPontos::Dados();
     FString NomeCarta=FString::Printf(TEXT("T_Carta%d"),Fase);
@@ -238,7 +238,7 @@ static bool AtualizarBairros(UWorld* W,int32 Fase,TMap<FString,UStaticMesh*>& No
     else
     {
         FImage Img;
-        if(!FImageUtils::LoadImage(*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/(NomeCarta+TEXT(".png"))),Img))return false;
+        if(!FImageUtils::LoadImage(*(FPaths::ProjectDir()/(Fase>=600?TEXT("CalmonRoyale_Fontes/Etapa6"):Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/(NomeCarta+TEXT(".png"))),Img))return false;
         auto* Pkg=CreatePackage(*Pacote);Pkg->FullyLoad();
         Carta=Cast<UTexture2D>(FImageUtils::CreateTexture(ETextureClass::TwoD,Img,Pkg,NomeCarta,RF_Standalone|RF_Public|RF_Transactional,false));
         if(!Carta)return false;
@@ -383,16 +383,17 @@ bool AtualizarVisual(UWorld* W,int32 Fase)
 {
     if(!UCRPontos::Ativo(W))return false;
     FString Texto;TSharedPtr<FJsonObject> J;
-    if(!FFileHelper::LoadFileToString(Texto,*(FPaths::ProjectDir()/(Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("F%d.json"),Fase)))||
+    if(!FFileHelper::LoadFileToString(Texto,*(FPaths::ProjectDir()/(Fase>=600?TEXT("CalmonRoyale_Fontes/Etapa6"):Fase==52||Fase==53||Fase>=520?TEXT("CalmonRoyale_Fontes/Etapa52"):TEXT("CalmonRoyale_Fontes/Etapa5"))/FString::Printf(TEXT("F%d.json"),Fase)))||
        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Texto),J))return false;
     TMap<FString,UStaticMesh*> Novas;
     for(auto& Par:J->Values)
     {
         FString K(*Par.Key);
-        auto* Malha=Criar(FString::Printf(TEXT("SM_H%d_%s"),Fase,*K),Par.Value->AsObject());
+        auto* Malha=Criar(Fase>=600?FString::Printf(TEXT("SM_E6_%d_%s"),Fase-600,*K):FString::Printf(TEXT("SM_H%d_%s"),Fase,*K),Par.Value->AsObject());
         if(!Malha)return false;
         Novas.Add(K,Malha);
     }
+    if(Fase>=600)return Novas.Num()>0;
     if(Fase>=85)return AtualizarBairros(W,Fase,Novas);
     int Refs=0;TSet<FString> Ativas;
     for(TActorIterator<ACRBairro> I(W);I;++I)

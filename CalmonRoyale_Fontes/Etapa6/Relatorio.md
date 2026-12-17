@@ -11,3 +11,9 @@ A primeira prova de corrida falhou no saguão imóvel. Repeti com movimento diri
 Ajustei a inclinação do corpo e a abertura das pernas e braços. W aumenta o mergulho, S reduz a descida e prolonga a deriva. A e D controlam o rumo e Espaço permite abrir cedo. A queda livre limita o ganho radial a aproximadamente 600 m. Atualizei a previsão de pouso, a altura e os comandos no visor. Reutilizei o velame próprio com cordas. A escala de abertura, o balanço, a inclinação, a desaceleração e a flexão são procedurais. Não há simulação de tecido individual ou amarração física dos dedos às cordas.
 
 Na prova dirigida com curva, a abertura automática ocorreu a 146,59 m e a deriva antes de abrir foi de 127,62 m. O teste confirmou a retirada do velame e o pouso sem perda de vida. Não medi um voo sustentado no limite de 600 m.
+
+## Fase 3 • colisões simples e câmera sob coberturas
+
+Colisoes.ps1 exporta Colisoes.csv a partir do registro de montagem da partida. Nas instâncias do bairro sem bloqueio próprio ou adicional ficaram Acude, Calcada, Capim, Fios, Florada, HlodAlto, HlodBaixo, Macambira, Mandioca, Milho, Moita, Palmal, Plantio, Serras e Vias. São superfícies, vegetação atravessável, elementos distantes e duplicatas visuais. A base Piso tem colisão nativa. Volumes simples adicionais para sólidos, com as folhagens livres. Não foi verificado cada centímetro da cidade.
+
+Teste F3 com 30 participantes aprovado. Contato bloqueante em amostras de Carro, Moto, Cerca, Mandacaru, Banco, Poste, XiqueXique e Arame. Cobertura do coreto oculta localmente ao entrar. Separação das coberturas nas praças e no terminal, transição pela câmera e teste de obstrução nas paredes. Sem troca dos mapas em disco.

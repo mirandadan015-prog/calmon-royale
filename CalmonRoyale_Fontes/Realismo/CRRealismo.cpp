@@ -4,6 +4,8 @@
 namespace CRBolsa { ULyraQuickBarComponent* Barra(AActor*); }
 #include "CRVoo.h"
 #include "CRLoot.h"
+#include "CRSeis.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CRZona.h"
 #include "CRPainel.h"
@@ -265,6 +267,7 @@ struct FEnsaio
                 for(int32 I=0;I<Dados->Lugares.Num();I++)if(Dados->Lugares[I].Titulo()!=Nomes[I])return Fim(false,TEXT("Acentos"));
                 int Fase=FCString::Atoi(*Parte.Mid(4));
                 if(!CRMapa::AtualizarVisual(M,Fase))return Fim(false,TEXT("Atualização visual"));
+                if(Fase>=600)return Fim(true,TEXT("Malhas Etapa 6"));
                 if(Fase>=85)
                 {
                     if(Dados->Lugares.Num()!=7||Dados->Lugares[6].Titulo()!=Nomes[6])return Fim(false,TEXT("Praça Redonda"));

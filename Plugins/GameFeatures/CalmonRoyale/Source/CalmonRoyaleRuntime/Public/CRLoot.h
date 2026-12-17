@@ -73,7 +73,7 @@ class UCRVisor : public UCameraModifier
     GENERATED_BODY()
 public:
     virtual bool ModifyCamera(float DeltaTime,FMinimalViewInfo& InOutPOV) override;
-    float Mistura=0;
+    float Mistura=0,Interior6=0;
 };
 
 UCLASS()

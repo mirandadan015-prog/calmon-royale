@@ -1,5 +1,6 @@
 #include "CRLoot.h"
 #include "CRPontos.h"
+#include "CRSeis.h"
 #include "CRPainel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/CameraTypes.h"
@@ -291,6 +292,14 @@ bool UCRVisor::ModifyCamera(float Dt,FMinimalViewInfo& Vista)
     if(!P||PC->GetViewTarget()!=P||!UCRPontos::Ativo(P->GetWorld())){Mistura=0;return false;}
     auto* B=PC->FindComponentByClass<UCRBolsaComponent>();
     Mistura=FMath::FInterpTo(Mistura,(B&&B->Foco()&&!PC->bShowMouseCursor&&PC->IsInputKeyDown(EKeys::RightMouseButton))?1.f:0.f,Dt,13.f);
+    FVector Olhos6=P->GetPawnViewLocation();
+    bool Sob6=CR6::Telhados(PC,Dt);
+    FHitResult H6;
+    FCollisionQueryParams Q6(SCENE_QUERY_STAT(CRCamera),false,P);
+    Q6.AddIgnoredActor(PC);
+    bool Parede=PC->GetWorld()->SweepSingleByObjectType(H6,Olhos6,Vista.Location,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(11.f),Q6);
+    Interior6=FMath::FInterpTo(Interior6,Sob6?.52f:0.f,Dt,15.f);
+    Vista.Location=FMath::Lerp(Olhos6,Vista.Location,FMath::Min(Parede?FMath::Max(0.f,H6.Time-.02f):1.f,1.f-Interior6));
     Vista.FOV=FMath::Lerp(Vista.FOV,FMath::Min(Vista.FOV,38.f),Mistura);
     return false;
 }

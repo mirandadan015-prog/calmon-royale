@@ -1,3 +1,39 @@
+if(Rotulo==TEXT("E6_F3"))
+{
+    if(F->Lista.Num()!=30||!F->Limite)return true;
+    if(!Passo)
+    {
+        F->Limite+=100;
+        P->SetActorLocation(UCRPontos::Dados()->Origem(5)+FVector(0,-1100,148),false,nullptr,ETeleportType::TeleportPhysics);
+        PC->SetControlRotation(FRotator(-33,10,0));Anterior=Agora;++Passo;return true;
+    }
+    if(Passo==1&&Desde>2)
+    {
+        if(!CR6::Telhados(PC,.1f))return Fim(false,TEXT("Coreto"));
+        Foto(TEXT("Coreto"));++Passo;return true;
+    }
+    if(Passo==2&&Desde>.7)
+    {
+        TSet<FString> Alvos={TEXT("Carro"),TEXT("Moto"),TEXT("Cerca"),TEXT("Mandacaru"),TEXT("Banco"),TEXT("Poste"),TEXT("XiqueXique"),TEXT("Arame")};
+        for(TActorIterator<ACRBairro> It(W);It;++It)
+        {
+            TInlineComponentArray<UHierarchicalInstancedStaticMeshComponent*> Lista6(*It);
+            for(auto* Item6:Lista6)
+            {
+                FString Chave6;
+                GetNameSafe(Item6->GetStaticMesh()).Split(TEXT("_"),nullptr,&Chave6,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
+                if(!Alvos.Contains(Chave6))continue;
+                FTransform Orig6;if(!Item6->GetInstanceTransform(0,Orig6,true))continue;
+                FVector Centro6=Orig6.TransformPosition({0,0,42});
+                bool Ok6=W->OverlapBlockingTestByChannel(Centro6,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeSphere(23.f),FCollisionQueryParams(SCENE_QUERY_STAT(CRTesteParede),false,P));
+                if(Ok6)Alvos.Remove(Chave6);
+            }
+        }
+        for(auto& Falta6:Alvos)UE_LOG(LogTemp,Warning,TEXT("E6 sem contato %s"),*Falta6);
+        return Fim(!Alvos.Num(),TEXT("Colisao e camera"));
+    }
+    return true;
+}
 if(Rotulo==TEXT("E6_F2"))
 {
     if(!V)return true;
