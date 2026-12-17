@@ -5,6 +5,9 @@ namespace CRBolsa { ULyraQuickBarComponent* Barra(AActor*); }
 #include "CRVoo.h"
 #include "CRLoot.h"
 #include "CRSeis.h"
+#include "CRVeiculo.h"
+#include "ChaosWheeledVehicleMovementComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CRZona.h"
@@ -128,6 +131,8 @@ struct FEnsaio
     int FramesTeste=0;
     TSet<int32> Tentados;
     int Repeticoes=0;
+    TWeakObjectPtr<ACRVeiculo> VeicTeste,BikeTeste;
+    FVector BaseCar=FVector::ZeroVector;
     CRPoses::FSerie Serie;
     double T0=0, Inicio=0, Anterior=0;
     uint64 Frame=0, Pico=0;

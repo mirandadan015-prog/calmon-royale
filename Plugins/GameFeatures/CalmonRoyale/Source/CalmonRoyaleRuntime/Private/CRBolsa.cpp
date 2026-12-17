@@ -1,6 +1,7 @@
 #include "CRLoot.h"
 #include "CRPontos.h"
 #include "CRSeis.h"
+#include "CRVeiculo.h"
 #include "CRPainel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/CameraTypes.h"
@@ -292,6 +293,15 @@ bool UCRVisor::ModifyCamera(float Dt,FMinimalViewInfo& Vista)
     if(!P||PC->GetViewTarget()!=P||!UCRPontos::Ativo(P->GetWorld())){Mistura=0;return false;}
     auto* B=PC->FindComponentByClass<UCRBolsaComponent>();
     Mistura=FMath::FInterpTo(Mistura,(B&&B->Foco()&&!PC->bShowMouseCursor&&PC->IsInputKeyDown(EKeys::RightMouseButton))?1.f:0.f,Dt,13.f);
+    if(auto* Car6=ACRVeiculo::Atual(P))
+    {
+        FVector Centro=Car6->GetActorLocation()+FVector(0,0,102);
+        FRotator Rot6(-14,Car6->GetActorRotation().Yaw,0);
+        FVector Dist=Centro-Rot6.Vector()*(Car6->Moto()?491:729);
+        FHitResult T6;FCollisionQueryParams Par6(SCENE_QUERY_STAT(CameraVeiculo),false,Car6);Par6.AddIgnoredActor(P);
+        bool Col=PC->GetWorld()->SweepSingleByObjectType(T6,Centro,Dist,FQuat::Identity,FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionShape::MakeSphere(20),Par6);
+        Vista.Location=Col?T6.Location:Dist;Vista.Rotation=Rot6;Vista.FOV=79;return false;
+    }
     FVector Olhos6=P->GetPawnViewLocation();
     bool Sob6=CR6::Telhados(PC,Dt);
     FHitResult H6;
@@ -313,6 +323,23 @@ void UCRBolsaComponent::TickComponent(float Dt,ELevelTick F,FActorComponentTickF
         auto* Voo=Dono->GetPawn()->FindComponentByClass<UCRVooComponent>();
         if(Estado && Estado->Loot && Estado->Fase!=ECRFase::Fim && Estado->Posicao(Dono->PlayerState)==0 && Voo && Voo->Estado==ECRVoo::Solo)
             Estado->Loot->Interagir(Dono->GetPawn(),true);
+    }
+    if(auto* Condutor=Cast<APlayerController>(GetOwner());Condutor&&Condutor->HasAuthority()&&Condutor->GetPawn())
+    {
+        if(auto* Barra6=CRBolsa::Barra(Condutor))
+        {
+            auto Slots6=Barra6->GetSlots();int Id6=Barra6->GetActiveSlotIndex();
+            auto* Item6=Slots6.IsValidIndex(Id6)?Slots6[Id6]:nullptr;
+            int Carga6=Item6?CRBolsa::Valor(Item6,false):0;
+            if(Item6&&ArmaAnterior6.Get()==Item6&&Carga6<UltimaCarga6)
+            {
+                FVector De6;FRotator Rot6;Condutor->GetPlayerViewPoint(De6,Rot6);
+                FHitResult Hit6;FCollisionQueryParams Teste6(SCENE_QUERY_STAT(CRVeiculo),false,Condutor->GetPawn());
+                if(GetWorld()->LineTraceSingleByChannel(Hit6,De6,De6+Rot6.Vector()*21900,ECC_Visibility,Teste6))
+                    if(auto* Alvo6=Cast<ACRVeiculo>(Hit6.GetActor()))Alvo6->Ferir(38);
+            }
+            ArmaAnterior6=Item6;UltimaCarga6=Carga6;
+        }
     }
     if (auto* PC=Cast<APlayerController>(GetOwner());PC && PC->IsLocalController())
     {

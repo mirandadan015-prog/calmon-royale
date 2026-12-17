@@ -1,3 +1,54 @@
+if(Rotulo==TEXT("E6_F4"))
+{
+    if(F->Lista.Num()!=30||!F->Limite)return true;
+    ACRVeiculo* Car=nullptr;ACRVeiculo* Bike=nullptr;int Frota=0;
+    for(TActorIterator<ACRVeiculo> It(W);It;++It)
+    {
+        ++Frota;
+        auto*& Escolhido=It->Moto()?Bike:Car;
+        if(!Escolhido||FVector::DistSquared2D(It->GetActorLocation(),FVector(49500,39700,0))<FVector::DistSquared2D(Escolhido->GetActorLocation(),FVector(49500,39700,0)))Escolhido=*It;
+    }
+    if(!Passo)
+    {
+        if(Frota<30||!Car||!Bike)return Fim(false,TEXT("Veiculos"));
+        F->Limite+=120;Anterior=Agora;++Passo;
+        auto Chega=[&](ACRVeiculo* Auto6){P->SetActorLocation(Auto6->GetActorLocation()+FVector(0,205,38),false,nullptr,ETeleportType::TeleportPhysics);BaseCar=Auto6->GetActorLocation();return Auto6->Usar(CastChecked<ACharacter>(P));};
+        if(!Chega(Car))return Fim(false,TEXT("Entrada carro"));
+        VeicTeste=Car;BikeTeste=Bike;
+        return true;
+    }
+    if(Passo==1||Passo==3)
+    {
+        auto* Auto6=Passo==1?VeicTeste.Get():BikeTeste.Get();
+        if(!Auto6||!Auto6->Rodar||ACRVeiculo::Atual(P)!=Auto6)return Fim(false,TEXT("Motor"));
+        Auto6->Comando(1,.03,false);
+        if(Desde<3.2)return true;
+        double Metros=FVector::Dist2D(BaseCar,Auto6->GetActorLocation())*.01;
+        UE_LOG(LogTemp,Display,TEXT("E6 veiculo %d distancia=%.2f pos=%s"),Passo,Metros,*Auto6->GetActorLocation().ToCompactString());
+        Foto(Passo==1?TEXT("Carro"):TEXT("Moto"));
+        if(Metros<1||Auto6->GetActorUpVector().Z<.5)return Fim(false,TEXT("Deslocamento ou equilibrio"));
+        Auto6->Comando(0,0,true);++Passo;return true;
+    }
+    if(Passo==2&&Desde>1.3)
+    {
+        if(!VeicTeste->Usar(CastChecked<ACharacter>(P)))return Fim(false,TEXT("Sair"));
+        BaseCar=BikeTeste->GetActorLocation();
+        P->SetActorLocation(BaseCar+FVector(0,165,38),false,nullptr,ETeleportType::TeleportPhysics);
+        if(!BikeTeste->Usar(CastChecked<ACharacter>(P)))return Fim(false,TEXT("Entrar na moto"));
+        ++Passo;Anterior=Agora;return true;
+    }
+    if(Passo==4&&Desde>1.2)
+    {
+        if(!BikeTeste->Usar(CastChecked<ACharacter>(P)))return Fim(false,TEXT("Sair da moto"));
+        auto Centro6=VeicTeste->GetActorLocation();FVector Local6=Centro6+FVector(600,680,270);
+        Olho=W->SpawnActor<ACameraActor>(Local6,(Centro6-Local6).Rotation());PC->SetViewTarget(Olho.Get());
+        ++Passo;Anterior=Agora;
+    }
+    if(Passo==5&&Desde>1.3){VeicTeste->Ferir(600);Anterior=Agora;++Passo;}
+    else if(Passo==6&&Desde>.19){Foto(TEXT("Explodindo"));++Passo;}
+    else if(Passo==7&&Desde>1.7)return Fim(!VeicTeste.IsValid(),TEXT("Frota e saida"));
+    return true;
+}
 if(Rotulo==TEXT("E6_F3"))
 {
     if(F->Lista.Num()!=30||!F->Limite)return true;

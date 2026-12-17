@@ -67,7 +67,27 @@ static FString Raro(int N)
     return T[FMath::Clamp(N,0,4)];
 }
 }
+#include "EngineUtils.h"
+#include "CRVeiculo.h"
 #include "CRMovimento6.inl"
+void UCRTrajes::Veiculo_Implementation()
+{
+    auto* P=Cast<ACharacter>(GetOwner());if(!P||(P->IsHidden()&&!ACRVeiculo::Atual(P)))return;
+    auto* V=P->FindComponentByClass<UCRVooComponent>();
+    if(!V||V->Estado!=ECRVoo::Solo)return;
+    if(auto* A=ACRVeiculo::Atual(P)){A->Usar(P);return;}
+    ACRVeiculo* Prox=nullptr;double Dist=375;
+    for(TActorIterator<ACRVeiculo> It(GetWorld());It;++It)
+    {
+        double D=FVector::Distance(P->GetActorLocation(),It->GetActorLocation());
+        if(It->Vida>0&&D<Dist){Prox=*It;Dist=D;}
+    }
+    if(Prox)Prox->Usar(P);
+}
+void UCRTrajes::Acelerar_Implementation(float Frente,float Lado,bool Freio)
+{
+    if(auto* A=ACRVeiculo::Atual(Cast<APawn>(GetOwner()));A&&A->Pessoas.Num()&&A->Pessoas[0]==GetOwner())A->Comando(Frente,Lado,Freio);
+}
 ACRModelo::ACRModelo()
 {
     PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.bStartWithTickEnabled=false;
@@ -361,6 +381,17 @@ void UCRTrajes::TickComponent(float Dt,ELevelTick Tipo,FActorComponentTickFuncti
     }
     if(!MenuAtual&&UCRPontos::Ativo(GetWorld()))
     {
+        if(PC->WasInputKeyJustPressed(EKeys::F))Veiculo();
+        if(ACRVeiculo::Atual(P))
+        {
+            if((Envio6-=Dt)<=0&&!FParse::Param(FCommandLine::Get(),TEXT("E6Teste")))
+            {
+                Envio6=.04f;
+                Acelerar(float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S)),
+                    float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A)),PC->IsInputKeyDown(EKeys::SpaceBar));
+            }
+            return;
+        }
         bool Ctrl=PC->WasInputKeyJustPressed(EKeys::LeftControl)||PC->WasInputKeyJustPressed(EKeys::C);
         bool Z6=PC->WasInputKeyJustPressed(EKeys::Z),Rapido=PC->IsInputKeyDown(EKeys::LeftShift);
         if(Ctrl||Z6||Rapido!=Correndo6)

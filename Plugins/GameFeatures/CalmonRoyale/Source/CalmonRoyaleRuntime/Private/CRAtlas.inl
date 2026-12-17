@@ -1,6 +1,8 @@
 #include "CRPontos.h"
 #include "CRTrajes.h"
 #include "CRVoo.h"
+#include "CRVeiculo.h"
+#include "EngineUtils.h"
 #include "CRConfigPartida.h"
 #include "Character/LyraHealthComponent.h"
 #include "GameFramework/GameStateBase.h"
@@ -293,6 +295,17 @@ int32 UCRPainel::NativePaint(const FPaintArgs& Args,const FGeometry& G,const FSl
             }
         }
     };
+    if(!M)for(TActorIterator<ACRVeiculo> It(PC->GetWorld());It;++It)
+    {
+        D Q6=Projetar(D(It->GetActorLocation()));
+        if(It->Vida>0&&Dentro(Q6))
+        {
+            Circ(Q6,4,Noite,3);Linha(Q6-D(3,2),Q6+D(3,2),Amarelo,3);
+            if(!ACRVeiculo::Atual(P)&&FVector::Dist(P->GetActorLocation(),It->GetActorLocation())<375)
+                Txt(TEXT("F   Entrar"),D(W*.5,H*.71),15,Branco,true);
+        }
+    }
+    if(ACRVeiculo::Atual(P))Txt(TEXT("WASD   Dirigir    •    Espaço   Frear    •    F   Sair"),D(W*.5,H*.75),14,Amarelo,true);
     if(Voo)Pino(Pouso,Agua,TEXT("POUSO"));
     if(Marcado)Pino(Alvo,Amarelo,TEXT("DESTINO"));
     D Pos=Projetar(Eu);

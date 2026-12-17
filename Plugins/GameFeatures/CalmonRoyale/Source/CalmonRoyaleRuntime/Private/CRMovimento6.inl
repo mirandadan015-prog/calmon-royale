@@ -108,6 +108,7 @@ void ACRModelo::Mover(float Dt)
     };
     const float Flex=FMath::Sin(Pouso6*9.817f);
     float Alt=-(3+31*Baixo6+Flex*18+Forca*(2+3*B*B))+Resp*.45f;
+    bool Pilotando=ACRVeiculo::Atual(P)!=nullptr;
     float Dobra=Deita6;
     float Velame6=Aberto?V->Inflar:0;
     float Queda6=Livre?75+V->Avanco*39:Aberto?75*(1-Velame6):0;
@@ -156,6 +157,10 @@ void ACRModelo::Mover(float Dt)
         {
             Mao=FMath::Lerp(FVector(S*79,27,101),FVector(S*37,23,179),Velame6)*Esc;
             AlvoPe=FMath::Lerp(FVector(S*38,-75,117+V->Avanco*36),FVector(S*16,24+A*7,22),Velame6)*Esc;
+        }
+        if(Pilotando)
+        {
+            AlvoPe=FVector(S*25,16,46)*Esc;Mao=FVector(S*35,48,109)*Esc;
         }
         CRMover::Cadeia(L,C,T,J,Pe,AlvoPe,FVector(S*.18,1,.07));
         CRMover::Cadeia(L,C,O,E,M,Mao,FVector(S*.53,-.4,-1));

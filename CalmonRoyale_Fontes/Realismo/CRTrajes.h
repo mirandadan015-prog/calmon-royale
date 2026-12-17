@@ -97,6 +97,9 @@ public:
     void Instalar();
     UPROPERTY(Replicated) bool Deitado=false;
     UFUNCTION(Server,Reliable) void Postura(bool Baixa,bool Deitar,bool Sprint);
+    UFUNCTION(Server,Reliable) void Veiculo();
+    UFUNCTION(Server,Unreliable) void Acelerar(float Frente,float Lado,bool Freio);
+    float Envio6=0;
     bool Correndo6=false;
     int Novos=0;
     int MenuAtual=0;

@@ -17,3 +17,9 @@ Na prova dirigida com curva, a abertura automática ocorreu a 146,59 m e a deriv
 Colisoes.ps1 exporta Colisoes.csv a partir do registro de montagem da partida. Nas instâncias do bairro sem bloqueio próprio ou adicional ficaram Acude, Calcada, Capim, Fios, Florada, HlodAlto, HlodBaixo, Macambira, Mandioca, Milho, Moita, Palmal, Plantio, Serras e Vias. São superfícies, vegetação atravessável, elementos distantes e duplicatas visuais. A base Piso tem colisão nativa. Volumes simples adicionais para sólidos, com as folhagens livres. Não foi verificado cada centímetro da cidade.
 
 Teste F3 com 30 participantes aprovado. Contato bloqueante em amostras de Carro, Moto, Cerca, Mandacaru, Banco, Poste, XiqueXique e Arame. Cobertura do coreto oculta localmente ao entrar. Separação das coberturas nas praças e no terminal, transição pela câmera e teste de obstrução nas paredes. Sem troca dos mapas em disco.
+
+## Fase 4 • veículos e condução
+
+Frota de 36 veículos com dois carros populares, uma picape e mototáxi. F entra e sai, WASD dirige e Espaço freia. Quatro vagas no carro, duas na moto. Marcador de proximidade no minimapa. O servidor controla assentos, direção, dano por disparos e destruição. Usei Chaos Vehicles com apoio por força e amortecimento para chassis rígidos e estabilização da moto. Combustível opcional omitido.
+
+F4 falhou na primeira saída com 0,73 m. Repetição aprovada após o ajuste da suspensão. Em 3,2 s o carro avançou 7,11 m e a moto, 47,53 m. Houve saída dos dois veículos e destruição por dano injetado. O primeiro carro estava em direção à moto estacionada. A explosão é curta e o clarão predomina na captura. Teste sem áudio, sem ocupação simultânea de todos os bancos e sem validar todos os trajetos.

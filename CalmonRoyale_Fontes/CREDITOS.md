@@ -64,3 +64,5 @@ Etapa 6, fase 1. Camada de movimento e IK próprios sobre os personagens forneci
 Etapa 6, fase 2. Animação e mecânica de voo próprias sobre o velame original do Calmon Royale.
 
 Etapa 6, fase 3. Colisões e separação de coberturas próprias a partir da geometria local de Miguel Calmon.
+
+Etapa 6, fase 4. Fase4.py gera carrocerias, interiores simples, rodas e acessórios originais. Física Chaos Vehicles do UE 5.9. Som de escapamento procedural próprio e faíscas do Lyra referenciadas localmente.

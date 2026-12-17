@@ -86,6 +86,8 @@ public:
     void TickComponent(float Dt,ELevelTick F,FActorComponentTickFunction* Fn) override;
     UFUNCTION(Server,Reliable) void ServerInteragir(bool Kit);
     UPROPERTY(Replicated) uint8 Serra=0;
+    TWeakObjectPtr<UObject> ArmaAnterior6;
+    int UltimaCarga6=0;
     bool Foco() const;
     UPROPERTY(Replicated) int32 Kits=0;
     UPROPERTY(Replicated) bool bColete=false;

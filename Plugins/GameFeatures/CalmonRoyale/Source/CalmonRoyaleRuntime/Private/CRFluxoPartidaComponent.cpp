@@ -8,6 +8,7 @@
 #include "Engine/StreamableManager.h"
 #include "Misc/PackageName.h"
 #include "CRSeis.h"
+#include "CRVeiculo.h"
 #if WITH_EDITOR
 #include "NiagaraSystem.h"
 #endif
@@ -236,6 +237,7 @@ void UCRFluxoPartidaComponent::BeginPlay()
     Super::BeginPlay();
     CRQualidade::Aplicar(GetWorld());
     CR6::Montar(GetWorld());
+    if(UCRPontos::Ativo(GetWorld()))ACRVeiculo::Espalhar(GetWorld());
     CRAmb::Iniciar(GetWorld());
     for(auto* Nivel:GetWorld()->GetLevels())CRQualidade::Detalhes(Nivel,GetWorld());
     FWorldDelegates::LevelAddedToWorld.AddWeakLambda(this,[this](ULevel* L,UWorld* W){if(W==GetWorld())CRQualidade::Detalhes(L,W);});
