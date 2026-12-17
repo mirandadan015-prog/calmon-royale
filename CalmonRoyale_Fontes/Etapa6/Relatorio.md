@@ -41,3 +41,9 @@ F6 repetido em 1280 × 720, 1920 × 1080 e 2560 × 1440. Nome Calmon_06 e person
 Pátio cercado a leste da área jogável, com contagem de 36 s, alvos, três armas, munição reposta pelo servidor, proteção contra dano e gestos pelo J. A visão do pátio substitui o minimapa fora da cidade. O M continua disponível. Os bots se deslocam em torno de posições de treino e usam as habilidades de tiro do Lyra. Ao embarcar, o sistema remove a proteção e o inventário de treino.
 
 F7 aprovado duas vezes. Após o ajuste da movimentação, 14 tiros do jogador e 98 dos bots registrados pela reposição de munição, 30 com vida cheia e inventário do jogador limpo no avião. Não houve verificação individual de todos os gestos no pátio.
+
+## Fase 8 • rotina da rodoviária
+
+Terminal com guichê, saída para a plataforma, bancos, malas, ciclo de ônibus de 142 s e 12 passageiros simulados com o relógio da partida. Atores visuais sem dano, inventário ou recompensa. Usam posições e trajetos predefinidos, por isso o embarque é simulado na porta e não há passageiros visíveis no interior do ônibus. Os disparos nas proximidades acionam a fuga. Rotina suspensa fora de 161 m e a partir do índice 2 da zona. O ônibus manobra sem empurrar jogadores, com bloqueio parado se a baia estiver livre.
+
+F8 testou momentos do ciclo por avanço de relógio, inclusive 30 s, 65 s e 119 s. Corrigi a câmera, a verificação do temporizador de fuga e o alinhamento da baia. Verificados fila, embarque, saída, sinal de tiro e desativação ao afastar o jogador. Não foi cronometrado um ciclo inteiro em tempo real.

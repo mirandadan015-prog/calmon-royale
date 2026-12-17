@@ -238,7 +238,7 @@ void UCRFluxoPartidaComponent::BeginPlay()
 {
     Super::BeginPlay();
     CRQualidade::Aplicar(GetWorld());
-    CR6::Montar(GetWorld());
+    CR6::Montar(GetWorld());CR6::Terminal(GetWorld());
     if(UCRPontos::Ativo(GetWorld()))ACRVeiculo::Espalhar(GetWorld());
     CRAmb::Iniciar(GetWorld());
     for(auto* Nivel:GetWorld()->GetLevels())CRQualidade::Detalhes(Nivel,GetWorld());

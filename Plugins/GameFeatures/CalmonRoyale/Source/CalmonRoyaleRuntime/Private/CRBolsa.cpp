@@ -146,7 +146,7 @@ void UCRBolsaComponent::Preparar()
         auto* Inv=NewObject<ULyraInventoryManagerComponent>(GetOwner());
         Inv->RegisterComponent();
     }
-    if (!Cast<APlayerController>(GetOwner())) SetComponentTickEnabled(false);
+    if (!Cast<APlayerController>(GetOwner())){SetComponentTickEnabled(UCRPontos::Ativo(GetWorld()));SetComponentTickInterval(.22f);}
     Esvaziar(false);
 }
 int32 UCRBolsaComponent::Armas() const
@@ -336,7 +336,7 @@ void UCRBolsaComponent::TickComponent(float Dt,ELevelTick F,FActorComponentTickF
         if(Estado && Estado->Loot && Estado->Fase!=ECRFase::Fim && Estado->Posicao(Dono->PlayerState)==0 && Voo && Voo->Estado==ECRVoo::Solo)
             Estado->Loot->Interagir(Dono->GetPawn(),true);
     }
-    if(auto* Condutor=Cast<APlayerController>(GetOwner());Condutor&&Condutor->HasAuthority()&&Condutor->GetPawn())
+    if(auto* Condutor=Cast<AController>(GetOwner());Condutor&&Condutor->GetPawn()&&(Condutor->HasAuthority()||Condutor->IsLocalController()))
     {
         if(auto* Barra6=CRBolsa::Barra(Condutor))
         {
@@ -345,9 +345,10 @@ void UCRBolsaComponent::TickComponent(float Dt,ELevelTick F,FActorComponentTickF
             int Carga6=Item6?CRBolsa::Valor(Item6,false):0;
             if(Item6&&ArmaAnterior6.Get()==Item6&&Carga6<UltimaCarga6)
             {
+                CR6::Estouro(GetWorld(),Condutor->GetPawn()->GetActorLocation());
                 FVector De6;FRotator Rot6;Condutor->GetPlayerViewPoint(De6,Rot6);
                 FHitResult Hit6;FCollisionQueryParams Teste6(SCENE_QUERY_STAT(CRVeiculo),false,Condutor->GetPawn());
-                if(GetWorld()->LineTraceSingleByChannel(Hit6,De6,De6+Rot6.Vector()*21900,ECC_Visibility,Teste6))
+                if(Condutor->HasAuthority()&&Cast<APlayerController>(Condutor)&&GetWorld()->LineTraceSingleByChannel(Hit6,De6,De6+Rot6.Vector()*21900,ECC_Visibility,Teste6))
                     if(auto* Alvo6=Cast<ACRVeiculo>(Hit6.GetActor()))Alvo6->Ferir(38);
             }
             ArmaAnterior6=Item6;UltimaCarga6=Carga6;

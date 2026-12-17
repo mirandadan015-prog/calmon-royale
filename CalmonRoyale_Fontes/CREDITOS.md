@@ -72,3 +72,5 @@ Etapa 6, fase 5. Modelos próprios por Fase5.py com materiais PBR da biblioteca 
 Etapa 6, fase 6. Lobby e perfil em Slate e SaveGame do Unreal. Personagens e roupas do catálogo do projeto, sem download adicional.
 
 Etapa 6, fase 7. Fase7.py cria o pátio, as bandeirolas e os alvos. Equipamentos referenciados do próprio Lyra.
+
+Etapa 6, fase 8. Ônibus, malas, guichê e passagem de plataforma por Fase8.py. Passageiros reutilizam personagens locais com poses procedurais próprias.

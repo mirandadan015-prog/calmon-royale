@@ -1,3 +1,36 @@
+if(Rotulo==TEXT("E6_F8"))
+{
+    if(!F->Limite||F->Lista.Num()!=30)return true;
+    FVector Base8=UCRPontos::Dados()->Origem(3);
+    auto Ver8=[&](FVector De8,FVector Centro8)
+    {
+        P->SetActorLocation(Base8+Centro8,false,nullptr,ETeleportType::TeleportPhysics);
+        if(!Olho.IsValid()){Olho=W->SpawnActor<ACameraActor>();Olho->GetCameraComponent()->SetFieldOfView(70);PC->SetViewTarget(Olho.Get());}
+        Olho->SetActorLocationAndRotation(Base8+De8,(Centro8-De8).Rotation());
+        CR6::Telhados(PC,.13);++Passo;Anterior=Agora;
+    };
+    if(!Passo){F->Limite+=180;P->SetActorHiddenInGame(true);Ver8({-46,-363,225},{-613,-672,121});CR6::VerTerminal(W,30);return true;}
+    if(Desde<2.)return true;
+    if(Passo==1)
+    {
+        if(CR6::VerTerminal(W,-1)!=112)return Fim(false,TEXT("Passageiros"));
+        Foto(TEXT("Fila"));++Passo;return true;
+    }
+    if(Passo==2){Ver8({1084,-1530,325},{-146,-1930,155});CR6::VerTerminal(W,65);return true;}
+    if(Passo==3){Foto(TEXT("Onibus"));++Passo;return true;}
+    if(Passo==4)
+    {
+        bool Saiu6=CR6::VerTerminal(W,119)==12;
+        CR6::Estouro(W,Base8);
+        bool Fugiu6=CR6::VerTerminal(W,-1)==1012;
+        P->SetActorLocation(FVector(0,71420,110));int Fora6=CR6::VerTerminal(W,30);
+        bool Livre6=Fora6>=0&&Fora6%1000==0;
+        UE_LOG(LogTemp,Display,TEXT("E6 inativos=%d onibus=%d alarme=%d"),Fora6%100,(Fora6%1000)/100,Fora6/1000);
+        UE_LOG(LogTemp,Display,TEXT("E6 saida=%d fuga=%d suspendeu=%d"),Saiu6,Fugiu6,Livre6);
+        return Fim(Saiu6&&Fugiu6&&Livre6,TEXT("Terminal"));
+    }
+    return true;
+}
 if(Rotulo==TEXT("E6_F7")||(Rotulo==TEXT("E6_Integrado")&&Etapa6<5))
 {
     if(F->Lista.Num()!=30||!B||!H)return true;

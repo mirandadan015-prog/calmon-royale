@@ -117,7 +117,7 @@ static void Objetos(ACRBairro* B,TArrayView<Lote*> Grupos)
 static void Cobrir(ACRBairro* B,Lote* C,FString K)
 {
     if(K!=TEXT("Praca")&&K!=TEXT("Redonda")&&K!=TEXT("Rodoviaria"))return;
-    auto* Base=Malha(K==TEXT("Redonda")?5:3,K);if(!Base)return;
+    auto* Base=Malha(K==TEXT("Rodoviaria")?8:K==TEXT("Redonda")?5:3,K);if(!Base)return;
     C->UnregisterComponent();C->SetStaticMesh(Base);C->EmptyOverrideMaterials();C->RegisterComponent();
     FTransform Tr;if(!C->GetInstanceTransform(0,Tr,true))return;
     auto Teto=[&](int N,double X,double Y,double RX,double RY,double H)
@@ -217,3 +217,4 @@ void Montar(UWorld* W)
     for(auto& Par:Quant)UE_LOG(LogTemp,Display,TEXT("E6 COL %s %d nativa=%d adicional=%d"),*Par.Key,Par.Value,Com.FindRef(Par.Key),Extra.FindRef(Par.Key));
 }
 }
+#include "CRTerminal6.inl"
